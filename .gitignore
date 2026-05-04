@@ -11,3 +11,5 @@ gpu_rl/__pycache__/
 models/
 
 results/
+
+.early.coverage

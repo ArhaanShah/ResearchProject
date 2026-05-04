@@ -133,6 +133,14 @@ Evaluate a trained checkpoint against FIFO, SJF, SJF-BSBF, and RL:
 python -m gpu_rl.evaluate --checkpoint models/gpu_rl/best.pt --num-jobs 10
 ```
 
+For a leakage-safe report, compare on held-out seeds that exclude recorded training seeds and the checkpoint-selection validation seeds:
+
+```powershell
+python -m gpu_rl.compare_holdout --checkpoint models/gpu_rl/best.pt --num-jobs 30 --holdout-start 50000 --num-seeds 20
+```
+
+This writes `results/gpu_rl/holdout_comparison.csv` and `results/gpu_rl/holdout_comparison.json`.
+
 For a longer experiment, increase `--episodes` and use the default `--num-jobs 30`.
 
 ## Workloads
