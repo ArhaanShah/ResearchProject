@@ -30,6 +30,7 @@ class Environment:
         num_jobs: int = 30,
         scheduler: Optional[Callable] = None,
         interference_model: Optional[InterferenceModel] = None,
+        auto_schedule_events: bool = True,
     ):
         self.num_servers = num_servers
         self.gpus_per_server = gpus_per_server
@@ -37,6 +38,7 @@ class Environment:
         self.num_jobs = num_jobs
         self.scheduler = scheduler
         self.interference_model = interference_model or PaperMeasuredInterference()
+        self.auto_schedule_events = auto_schedule_events
 
         self.random = random.Random()
         self.timeline = Timeline()
@@ -190,7 +192,8 @@ class Environment:
                 job = next((candidate for candidate in self.jobs if candidate.job_id == event[1]), None)
                 if job is not None:
                     self.pending_jobs.append(job)
-                    self._apply_scheduler()
+                    if self.auto_schedule_events:
+                        self._apply_scheduler()
                     break
 
             if isinstance(event, CompletionEvent):
@@ -207,7 +210,8 @@ class Environment:
                 job.mark_completed(self.wall_time)
                 self.finished_jobs.append(job)
                 reward -= job.completion_time - job.arrival_time
-                self._apply_scheduler()
+                if self.auto_schedule_events:
+                    self._apply_scheduler()
                 break
 
         if len(self.finished_jobs) == len(self.jobs) and len(self.timeline) == 0:

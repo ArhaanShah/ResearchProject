@@ -5,3 +5,9 @@ __pycache__/
 gpu_env/__pycache__/
 
 spark_env/__pycache__/
+
+gpu_rl/__pycache__/
+
+models/
+
+results/
