@@ -48,12 +48,17 @@ def _make_job(
     )
 
 
-def build_exact_workload(seed: int = 42, with_poisson_arrivals: bool = False, mean_arrival: float = 71.0) -> List[DDLJob]:
+def build_exact_workload(
+    seed: int = 42,
+    with_poisson_arrivals: bool = False,
+    mean_arrival: float = 71.0,
+    num_jobs: int = 30,
+) -> List[DDLJob]:
     rng = random.Random(seed)
     jobs: List[DDLJob] = []
     arrival_time = 0.0
 
-    for job_id in range(30):
+    for job_id in range(num_jobs):
         if job_id < 20:
             num_gpus = rng.choice([1, 2, 4, 8])
         else:
@@ -172,5 +177,7 @@ def run_pollux(
     with_poisson_arrivals: bool = False,
     mean_arrival: float = 71.0,
 ):
-    jobs = build_exact_workload(seed=seed, with_poisson_arrivals=with_poisson_arrivals, mean_arrival=mean_arrival)
-    return run_pollux_workload(jobs[:num_jobs], num_servers=num_servers, gpus_per_server=gpus_per_server)
+    jobs = build_exact_workload(
+        seed=seed, with_poisson_arrivals=with_poisson_arrivals, mean_arrival=mean_arrival, num_jobs=num_jobs
+    )
+    return run_pollux_workload(jobs, num_servers=num_servers, gpus_per_server=gpus_per_server)

@@ -83,7 +83,8 @@ def build_rows(
                 seed=seed,
                 with_poisson_arrivals=with_poisson,
                 mean_arrival=mean_arrival,
-            )[:num_jobs]
+                num_jobs=num_jobs,
+            )
             fcfs = run_workload(copy.deepcopy(jobs), fifo_schedule, num_servers, gpus_per_server)
             sjf_bsbf = run_workload(copy.deepcopy(jobs), sjf_bsbf_schedule, num_servers, gpus_per_server)
             pollux = run_pollux_workload(copy.deepcopy(jobs), num_servers, gpus_per_server)

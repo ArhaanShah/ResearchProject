@@ -38,7 +38,8 @@ def make_env(
         seed=seed,
         with_poisson_arrivals=with_poisson_arrivals,
         mean_arrival=mean_arrival,
-    )[:num_jobs]
+        num_jobs=num_jobs,
+    )
     env = Environment(
         num_servers=num_servers,
         gpus_per_server=gpus_per_server,
@@ -205,7 +206,9 @@ def baseline_results(
     with_poisson_arrivals: bool = True,
     mean_arrival: float = 71.0,
 ) -> Dict[str, Dict[str, float]]:
-    jobs = build_exact_workload(seed=seed, with_poisson_arrivals=with_poisson_arrivals, mean_arrival=mean_arrival)[:num_jobs]
+    jobs = build_exact_workload(
+        seed=seed, with_poisson_arrivals=with_poisson_arrivals, mean_arrival=mean_arrival, num_jobs=num_jobs
+    )
     return {
         "fifo": {k: v for k, v in run_workload(copy.deepcopy(jobs), fifo_schedule, num_servers, gpus_per_server).items() if k != "env"},
         "sjf": {k: v for k, v in run_workload(copy.deepcopy(jobs), sjf_schedule_no_sharing, num_servers, gpus_per_server).items() if k != "env"},
