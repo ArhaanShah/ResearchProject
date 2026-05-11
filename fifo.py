@@ -5,7 +5,7 @@ import random
 from dataclasses import dataclass
 from typing import Callable, Iterable, List, Optional
 
-from gpu_env import DDLJob, Environment, PaperMeasuredInterference, schedule as sjf_bsbf_schedule
+from gpu_env import DDLJob, Environment, PaperMeasuredInterference, run_pollux_workload, schedule as sjf_bsbf_schedule
 from gpu_env.sjf_bsbf import SoloDecision
 
 
@@ -162,3 +162,15 @@ def run_sjf(seed: int = 42, with_poisson_arrivals: bool = False, mean_arrival: f
 def run_sjf_bsbf(seed: int = 42, with_poisson_arrivals: bool = False, mean_arrival: float = 71.0):
     jobs = build_exact_workload(seed=seed, with_poisson_arrivals=with_poisson_arrivals, mean_arrival=mean_arrival)
     return run_workload(jobs, sjf_bsbf_schedule)
+
+
+def run_pollux(
+    seed: int = 42,
+    num_jobs: int = 30,
+    num_servers: int = 4,
+    gpus_per_server: int = 4,
+    with_poisson_arrivals: bool = False,
+    mean_arrival: float = 71.0,
+):
+    jobs = build_exact_workload(seed=seed, with_poisson_arrivals=with_poisson_arrivals, mean_arrival=mean_arrival)
+    return run_pollux_workload(jobs[:num_jobs], num_servers=num_servers, gpus_per_server=gpus_per_server)
