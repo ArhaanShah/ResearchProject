@@ -26,6 +26,11 @@ def parse_args():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument("--hidden-dim", type=int, default=128)
+    parser.add_argument("--policy-layers", type=int, default=4)
+    parser.add_argument("--dropout", type=float, default=0.0)
+    parser.add_argument("--architecture", choices=["residual", "legacy"], default="residual")
+    parser.add_argument("--feature-mode", choices=["baseline", "expanded"], default="expanded")
+    parser.add_argument("--candidate-mode", choices=["baseline", "expanded"], default="expanded")
     parser.add_argument("--gamma", type=float, default=0.99)
     parser.add_argument("--gae-lambda", type=float, default=0.95)
     parser.add_argument("--train-epochs", type=int, default=4)
@@ -51,6 +56,8 @@ def evaluate_policy(policy, args, device, seeds):
             reward_scale=args.reward_scale,
             device=device,
             collect=False,
+            candidate_mode=args.candidate_mode,
+            feature_mode=args.feature_mode,
         )
         rows.append(metrics)
     avg_jct = sum(row["avg_jct"] for row in rows) / max(1, len(rows))
@@ -69,7 +76,13 @@ def main():
     model_dir.mkdir(parents=True, exist_ok=True)
     result_dir.mkdir(parents=True, exist_ok=True)
 
-    policy = CandidateActorCritic(feature_dim=FEATURE_DIM, hidden_dim=args.hidden_dim).to(device)
+    policy = CandidateActorCritic(
+        feature_dim=FEATURE_DIM,
+        hidden_dim=args.hidden_dim,
+        num_layers=args.policy_layers,
+        dropout=args.dropout,
+        architecture=args.architecture,
+    ).to(device)
     optimizer = torch.optim.Adam(policy.parameters(), lr=args.lr)
     eval_seeds = [10_001, 10_002, 10_003]
     best_eval_jct = float("inf")
@@ -78,7 +91,22 @@ def main():
     with metrics_path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(
             handle,
-            fieldnames=["episode", "seed", "return", "jobs_finished", "avg_jct", "makespan", "loss", "policy_loss", "value_loss", "entropy", "eval_avg_jct"],
+            fieldnames=[
+                "episode",
+                "seed",
+                "return",
+                "jobs_finished",
+                "avg_jct",
+                "makespan",
+                "loss",
+                "policy_loss",
+                "value_loss",
+                "entropy",
+                "eval_avg_jct",
+                "feature_mode",
+                "candidate_mode",
+                "architecture",
+            ],
         )
         writer.writeheader()
 
@@ -96,6 +124,8 @@ def main():
                 reward_scale=args.reward_scale,
                 device=device,
                 collect=True,
+                candidate_mode=args.candidate_mode,
+                feature_mode=args.feature_mode,
             )
             update_metrics = ppo_update(
                 policy,
@@ -115,6 +145,11 @@ def main():
                     "args": vars(args),
                     "feature_dim": FEATURE_DIM,
                     "hidden_dim": args.hidden_dim,
+                    "policy_layers": args.policy_layers,
+                    "dropout": args.dropout,
+                    "architecture": args.architecture,
+                    "feature_mode": args.feature_mode,
+                    "candidate_mode": args.candidate_mode,
                     "episode": episode,
                     "eval_avg_jct": eval_avg_jct,
                 }
@@ -135,6 +170,9 @@ def main():
                 "value_loss": update_metrics["value_loss"],
                 "entropy": update_metrics["entropy"],
                 "eval_avg_jct": eval_avg_jct,
+                "feature_mode": args.feature_mode,
+                "candidate_mode": args.candidate_mode,
+                "architecture": args.architecture,
             }
             writer.writerow(row)
             handle.flush()

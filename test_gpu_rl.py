@@ -2,6 +2,7 @@ import unittest
 
 from gpu_env.sjf_bsbf import ShareDecision, SoloDecision, _fits_shared_memory
 from gpu_env.theorem1 import algorithm2
+from gpu_rl import FEATURE_DIM
 from gpu_rl.candidate_builder import build_candidates
 from gpu_rl.policy import CandidateActorCritic
 from gpu_rl.ppo import make_env, run_policy_episode
@@ -35,6 +36,20 @@ class TestGpuRl(unittest.TestCase):
                 self.assertEqual(decision.partner_batch_size, partner_batch)
                 self.assertTrue(_fits_shared_memory(job, partner, best_batch, partner_batch))
         self.assertTrue(saw_solo)
+
+    def test_candidate_feature_and_action_ablation_modes(self):
+        env = make_env(seed=34, num_jobs=10, with_poisson_arrivals=False)
+        obs, _, done = env.step({})
+        self.assertFalse(done)
+
+        baseline = build_candidates(obs, env.interference_model, candidate_mode="baseline", feature_mode="baseline")
+        expanded = build_candidates(obs, env.interference_model, candidate_mode="expanded", feature_mode="expanded")
+        legacy = build_candidates(obs, env.interference_model, candidate_mode="baseline", feature_mode="legacy24")
+
+        self.assertGreaterEqual(len(expanded), len(baseline))
+        self.assertEqual(baseline[0].features.shape[0], FEATURE_DIM)
+        self.assertEqual(expanded[0].features.shape[0], FEATURE_DIM)
+        self.assertEqual(legacy[0].features.shape[0], 24)
 
     def test_policy_rollout_completes_tiny_workload(self):
         policy = CandidateActorCritic()

@@ -49,16 +49,26 @@ def _add_row(rows: List[Dict[str, object]], scheduler: str, seed: int, arrival_m
     rows.append(row)
 
 
-def _load_policy(path: Path, device: torch.device) -> Optional[CandidateActorCritic]:
+def _load_policy(path: Path, device: torch.device) -> Tuple[Optional[CandidateActorCritic], Optional[Dict[str, object]]]:
     if not path.exists():
-        return None
+        return None, None
     checkpoint = torch.load(str(path), map_location=device)
     hidden_dim = int(checkpoint.get("hidden_dim", 128))
     feature_dim = int(checkpoint.get("feature_dim", FEATURE_DIM))
-    policy = CandidateActorCritic(feature_dim=feature_dim, hidden_dim=hidden_dim).to(device)
+    model_state = checkpoint["model_state_dict"]
+    architecture = checkpoint.get("architecture")
+    if architecture is None:
+        architecture = "legacy" if "encoder.0.weight" in model_state else "residual"
+    policy = CandidateActorCritic(
+        feature_dim=feature_dim,
+        hidden_dim=hidden_dim,
+        num_layers=int(checkpoint.get("policy_layers", 4)),
+        dropout=float(checkpoint.get("dropout", 0.0)),
+        architecture=architecture,
+    ).to(device)
     policy.load_state_dict(checkpoint["model_state_dict"])
     policy.eval()
-    return policy
+    return policy, checkpoint
 
 
 def build_rows(
@@ -72,8 +82,14 @@ def build_rows(
 ) -> Tuple[List[Dict[str, object]], Dict[str, object]]:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     checkpoint_path = Path(checkpoint)
-    policy = _load_policy(checkpoint_path, device)
+    policy, checkpoint_data = _load_policy(checkpoint_path, device)
     rl_skipped = policy is None
+    uses_legacy_features = bool(checkpoint_data) and int(checkpoint_data.get("feature_dim", FEATURE_DIM)) != FEATURE_DIM
+    candidate_mode = "expanded"
+    feature_mode = "expanded"
+    if checkpoint_data is not None:
+        candidate_mode = str(checkpoint_data.get("candidate_mode", "baseline" if uses_legacy_features else "expanded"))
+        feature_mode = str(checkpoint_data.get("feature_mode", "legacy24" if uses_legacy_features else "expanded"))
 
     rows: List[Dict[str, object]] = []
     for arrival_mode in arrival_modes:
@@ -105,6 +121,8 @@ def build_rows(
                     deterministic=True,
                     device=device,
                     collect=False,
+                    candidate_mode=candidate_mode,
+                    feature_mode=feature_mode,
                 )
                 _add_row(rows, "rl", seed, arrival_mode, rl_metrics)
 

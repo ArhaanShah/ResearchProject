@@ -34,7 +34,17 @@ def load_checkpoint(path: str, device: torch.device):
     checkpoint = torch.load(path, map_location=device)
     hidden_dim = int(checkpoint.get("hidden_dim", 128))
     feature_dim = int(checkpoint.get("feature_dim", FEATURE_DIM))
-    policy = CandidateActorCritic(feature_dim=feature_dim, hidden_dim=hidden_dim).to(device)
+    model_state = checkpoint["model_state_dict"]
+    architecture = checkpoint.get("architecture")
+    if architecture is None:
+        architecture = "legacy" if "encoder.0.weight" in model_state else "residual"
+    policy = CandidateActorCritic(
+        feature_dim=feature_dim,
+        hidden_dim=hidden_dim,
+        num_layers=int(checkpoint.get("policy_layers", 4)),
+        dropout=float(checkpoint.get("dropout", 0.0)),
+        architecture=architecture,
+    ).to(device)
     policy.load_state_dict(checkpoint["model_state_dict"])
     policy.eval()
     return policy, checkpoint
@@ -114,6 +124,9 @@ def main():
     args = parse_args()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     policy, checkpoint = load_checkpoint(args.checkpoint, device)
+    uses_legacy_features = int(checkpoint.get("feature_dim", FEATURE_DIM)) != FEATURE_DIM
+    candidate_mode = str(checkpoint.get("candidate_mode", "baseline" if uses_legacy_features else "expanded"))
+    feature_mode = str(checkpoint.get("feature_mode", "legacy24" if uses_legacy_features else "expanded"))
 
     blocked = checkpoint_blocked_seeds(checkpoint)
     blocked.update(load_training_seeds(args.training_metrics))
@@ -152,6 +165,8 @@ def main():
                 deterministic=True,
                 device=device,
                 collect=False,
+                candidate_mode=candidate_mode,
+                feature_mode=feature_mode,
             )
             add_row(rows, "rl", seed, arrival_mode, rl_metrics)
 

@@ -85,6 +85,8 @@ def run_policy_episode(
     max_steps: int = 10000,
     device: Optional[torch.device] = None,
     collect: bool = True,
+    candidate_mode: str = "expanded",
+    feature_mode: str = "expanded",
 ):
     device = device or torch.device("cpu")
     env = make_env(seed, num_jobs, num_servers, gpus_per_server, with_poisson_arrivals, mean_arrival)
@@ -93,7 +95,12 @@ def run_policy_episode(
     steps: List[RolloutStep] = []
 
     while not done and len(steps) < max_steps:
-        candidates = build_candidates(obs, env.interference_model)
+        candidates = build_candidates(
+            obs,
+            env.interference_model,
+            candidate_mode=candidate_mode,
+            feature_mode=feature_mode,
+        )
         features_np = candidate_feature_matrix(candidates)
         features_t = torch.as_tensor(features_np, dtype=torch.float32, device=device)
         with torch.no_grad():

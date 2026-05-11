@@ -1,4 +1,4 @@
 """Theorem-safe reinforcement learning helpers for the GPU simulator."""
 
-FEATURE_DIM = 24
+FEATURE_DIM = 54
 
