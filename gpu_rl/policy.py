@@ -56,7 +56,15 @@ class CandidateActorCritic(nn.Module):
             nn.Linear(feature_dim, hidden_dim),
             nn.GELU(),
         )
-        self.encoder = nn.Sequential(*[ResidualBlock(hidden_dim, dropout=dropout) for _ in range(max(1, num_layers))])
+        encoder_layer = nn.TransformerEncoderLayer(
+            d_model=hidden_dim,
+            nhead=4,
+            dim_feedforward=hidden_dim * 4,
+            dropout=dropout,
+            activation="gelu",
+            batch_first=True,
+        )
+        self.encoder = nn.TransformerEncoder(encoder_layer, num_layers=max(1, num_layers))
         self.actor = nn.Sequential(
             nn.LayerNorm(hidden_dim),
             nn.Linear(hidden_dim, hidden_dim // 2),
@@ -82,7 +90,11 @@ class CandidateActorCritic(nn.Module):
             value = self.critic(pooled).squeeze(-1)
             return logits, value
 
-        encoded = self.encoder(self.input(candidate_features))
+        x = self.input(candidate_features)
+        x = x.unsqueeze(0)
+        encoded = self.encoder(x)
+        encoded = encoded.squeeze(0)
+
         logits = self.actor(encoded).squeeze(-1)
         pooled = torch.cat([encoded.mean(dim=0), encoded.max(dim=0).values], dim=0)
         value = self.critic(pooled).squeeze(-1)

@@ -152,13 +152,16 @@ ResearchProject/
 ### 1.3 Workflow and Information Flow
 
 #### **Phase 1: Environment Initialization**
+
 1. `make_env()` creates `Environment` instance with cluster config
 2. Workload (jobs) loaded/generated via `build_exact_workload()`
 3. Timeline initialized with job arrival events
 4. Cluster state reset to clean state
 
 #### **Phase 2: Observation Generation**
+
 1. `env.observe()` returns current state dict:
+   
    ```python
    {
        "time": float,                    # Current simulation time
@@ -171,6 +174,7 @@ ResearchProject/
    ```
 
 #### **Phase 3: Action Candidate Construction**
+
 1. `build_candidates()` examines pending jobs and cluster state
 2. Generates **feasible scheduling decisions**:
    - **Solo actions**: Allocate pending job to free GPUs
@@ -180,12 +184,14 @@ ResearchProject/
 4. Vectorized into feature matrix: shape `[num_candidates, 24]`
 
 #### **Phase 4: Policy Decision**
+
 1. Policy network receives feature matrix
 2. Outputs logits (raw scores) for each candidate
 3. Categorical distribution over candidates created
 4. Action selected via sampling (training) or argmax (evaluation)
 
 #### **Phase 5: Environment Execution**
+
 1. Selected action converted to environment action
 2. `env.step(action)` executes:
    - Job assignment to GPU(s)
@@ -195,7 +201,9 @@ ResearchProject/
 3. Returns: `(new_obs, reward, done)`
 
 #### **Phase 6: Trajectory Collection**
+
 1. Step data stored in `RolloutStep`:
+   
    ```python
    RolloutStep(
        features=np.ndarray,      # Input feature vector
@@ -209,6 +217,7 @@ ResearchProject/
 2. Episode continues until all jobs complete (done=True)
 
 #### **Phase 7: Policy Update**
+
 1. Advantage estimates computed via GAE
 2. PPO clip loss applied over K epochs
 3. Gradients backpropagated and clipped
@@ -232,20 +241,23 @@ ResearchProject/
 ### 2.1 Environment Definition
 
 #### **Problem Formulation**
+
 This is a **sequential decision-making problem** modeled as a Markov Decision Process (MDP):
+
 - **State**: Cluster configuration + job queue state
 - **Action**: Scheduling decision (which job on which GPUs)
 - **Reward**: Performance metric (JCT minimization)
 - **Transition**: Deterministic simulator advances to next scheduling opportunity
 
 #### **Environment Characteristics**
-| Property | Value | Implication |
-|----------|-------|------------|
-| State space | Continuous (real-valued features) | Requires function approximation (neural networks) |
-| Action space | Discrete (candidate index) | Categorical policy distribution |
-| Stochasticity | Deterministic simulator | No environment noise; only policy stochasticity |
-| Horizon | Variable (30-50 scheduling decisions typical) | Γ ≤ 0.99 appropriate |
-| Reward scale | -2000 to 0 per episode | Reward normalization important |
+
+| Property      | Value                                         | Implication                                       |
+| ------------- | --------------------------------------------- | ------------------------------------------------- |
+| State space   | Continuous (real-valued features)             | Requires function approximation (neural networks) |
+| Action space  | Discrete (candidate index)                    | Categorical policy distribution                   |
+| Stochasticity | Deterministic simulator                       | No environment noise; only policy stochasticity   |
+| Horizon       | Variable (30-50 scheduling decisions typical) | Γ ≤ 0.99 appropriate                              |
+| Reward scale  | -2000 to 0 per episode                        | Reward normalization important                    |
 
 #### **Observation Space Details**
 
@@ -254,6 +266,7 @@ This is a **sequential decision-making problem** modeled as a Markov Decision Pr
 **Feature Vector Composition** (in `candidate_builder.py:_features()`):
 
 1. **Global Features (6 dims)** - Cluster-level state
+   
    - Current simulation time (normalized: time / 10000)
    - Fraction of free GPUs
    - Fraction of GPUs occupied by one job
@@ -262,6 +275,7 @@ This is a **sequential decision-making problem** modeled as a Markov Decision Pr
    - Fraction of running jobs (of total)
 
 2. **Primary Job Features (7 dims)** - Pending job to schedule
+   
    - Time since job arrival (normalized: (now - arrival_time) / 10000)
    - Estimated solo execution time (remaining_iters * iteration_time / 10000)
    - GPUs needed (fraction: num_gpus / total_gpus)
@@ -271,15 +285,18 @@ This is a **sequential decision-making problem** modeled as a Markov Decision Pr
    - Model type category (0 or 1, based on compute vs memory-intensive)
 
 3. **Partner Job Features (7 dims)** - Running job for co-scheduling
+   
    - Same 7 features as primary, but for potential partner job
    - All zeros if no co-scheduling action
 
 4. **Action Flags (3 dims)** - Type of action
+   
    - Solo flag: [1, 0, 0]
    - Share flag: [0, 1, 0]
    - Wait flag: [0, 0, 1]
 
 5. **Theorem JCT (1 dim)** - Algorithm 2 co-scheduling prediction
+   
    - Estimated JCT if co-scheduled (normalized: jct / 10000)
    - Zero for solo/wait actions
 
@@ -288,6 +305,7 @@ This is a **sequential decision-making problem** modeled as a Markov Decision Pr
 #### **Feature Engineering Strategy**
 
 The 24-dimensional feature vector is carefully designed to:
+
 1. **Normalize all values** to roughly [-1, 1] range for stable network training
 2. **Capture temporal dynamics**: job ages, progress, remaining work
 3. **Include cluster utilization**: fragmentation, contention
@@ -299,6 +317,7 @@ The 24-dimensional feature vector is carefully designed to:
 #### **Feature Vector Example**
 
 For pending job at t=500s arriving at t=100s:
+
 ```
 Global: [0.05, 0.25, 0.50, 0.25, 0.10, 0.20]  # time/cluster state
 Primary: [0.04, 0.50, 0.50, 0.50, 0.40, 0.20, 1.0]  # candidate job features
@@ -313,6 +332,7 @@ Total: [global(6) + primary(7) + partner(7) + flags(3) + theorem(1) = 24 dims]
 #### **Action Construction Process**
 
 **Type 1: Solo Actions**
+
 - **Condition**: Job needs N GPUs, N free GPUs available
 - **Decision**: Which GPUs to assign
 - **Constraint**: Consolidation - pick GPUs from lowest node IDs
@@ -320,6 +340,7 @@ Total: [global(6) + primary(7) + partner(7) + flags(3) + theorem(1) = 24 dims]
 - **Created by**: `build_candidates()` lines 111-127
 
 **Type 2: Share Actions**
+
 - **Condition**: Job can co-schedule with running job on same GPUs
 - **Decision**: Which running job to pair with, what batch sizes
 - **Constraint**: 
@@ -329,6 +350,7 @@ Total: [global(6) + primary(7) + partner(7) + flags(3) + theorem(1) = 24 dims]
 - **Created by**: `build_candidates()` lines 129-162
 
 **Type 3: Wait Action**
+
 - **Condition**: No feasible solo/share actions available
 - **Decision**: Do nothing, advance simulation
 - **Effect**: Job remains pending until resources available
@@ -337,6 +359,7 @@ Total: [global(6) + primary(7) + partner(7) + flags(3) + theorem(1) = 24 dims]
 #### **Action Selection Mechanism**
 
 Once candidates built:
+
 1. Candidate features vectorized: shape `[num_candidates, 24]`
 2. Policy network processes all candidates in parallel
 3. Output logits: shape `[num_candidates]` (one score per candidate)
@@ -356,39 +379,40 @@ def step(self, action):
     if isinstance(action, dict):
         for job_id, decision in action.items():
             self._start_job(job, decision)
-    
+
     # 2. Simulate time forward until next scheduling point
     reward = 0.0
     done = False
-    
+
     while len(self.timeline) > 0:
         next_time, event = self.timeline.pop()
         self.wall_time = next_time
-        
+
         if event is job arrival:
             # Add job to pending queue, return to policy for decision
             break
-        
+
         if event is job completion:
             # Mark job complete, calculate reward
             reward -= job.completion_time - job.arrival_time  # Negative JCT
             # Re-run auto-scheduler if enabled
-    
+
     return observation, reward, done
 ```
 
 #### **Key Transition Properties**
 
-| Property | Description | Impact |
-|----------|-------------|--------|
-| **Deterministic** | Simulator is fully deterministic given action | No stochastic transitions; all randomness via policy sampling |
-| **Markovian** | Next state depends only on current state + action | Feature vector sufficient for policy |
-| **Partial observability** | Doesn't predict future job arrivals | Policy must learn to handle uncertainty |
-| **Event-driven** | Simulation jumps directly to next event | No intermediate steps; efficient computation |
+| Property                  | Description                                       | Impact                                                        |
+| ------------------------- | ------------------------------------------------- | ------------------------------------------------------------- |
+| **Deterministic**         | Simulator is fully deterministic given action     | No stochastic transitions; all randomness via policy sampling |
+| **Markovian**             | Next state depends only on current state + action | Feature vector sufficient for policy                          |
+| **Partial observability** | Doesn't predict future job arrivals               | Policy must learn to handle uncertainty                       |
+| **Event-driven**          | Simulation jumps directly to next event           | No intermediate steps; efficient computation                  |
 
 #### **Reward Calculation**
 
 **Per-step reward calculation** (gpu_env/env.py:212):
+
 ```python
 reward -= job.completion_time - job.arrival_time  # Subtract JCT (negative reward)
 ```
@@ -415,7 +439,7 @@ while not done and steps < max_steps:
     8. Collect reward and next observation
     9. Append RolloutStep to trajectory
     10. If done or max_steps: break
-    
+
 Typical episode: 30-100 steps
 Typical reward per episode: -1500 to -30000 (depending on JCT)
 ```
@@ -424,7 +448,7 @@ Typical reward per episode: -1500 to -30000 (depending on JCT)
 
 ```
 for episode = 1 to num_episodes:
-    
+
     # Collect rollout data
     steps, summary, env = run_policy_episode(
         policy=current_policy,
@@ -432,14 +456,14 @@ for episode = 1 to num_episodes:
         deterministic=False,  # Exploration
         reward_scale=1000.0
     )
-    
+
     # Compute advantages and returns
     targets = compute_returns_advantages(
         steps,
         gamma=0.99,
         gae_lambda=0.95
     )
-    
+
     # Update policy via PPO
     metrics = ppo_update(
         policy=current_policy,
@@ -449,7 +473,7 @@ for episode = 1 to num_episodes:
         entropy_coef=0.01,
         train_epochs=4
     )
-    
+
     # Periodic evaluation
     if episode % eval_interval == 0 or episode == num_episodes:
         eval_jct, eval_metrics = evaluate_policy(
@@ -457,16 +481,17 @@ for episode = 1 to num_episodes:
             seeds=[10001, 10002, 10003],
             deterministic=True  # No exploration
         )
-        
+
         # Checkpoint if better
         if eval_jct < best_eval_jct:
             save(policy, "models/best.pt")
-    
+
     # Log metrics
     log(episode, summary, metrics, eval_jct)
 ```
 
 **Typical Training Duration**: 
+
 - 200 episodes × ~30 steps/episode = 6000 environment interactions
 - Wall-clock time: ~30-60 minutes on modern GPU
 - Convergence: 50-100 episodes typical for this problem size
@@ -476,36 +501,41 @@ for episode = 1 to num_episodes:
 #### **Policy Stochasticity (Training)**
 
 During training (`deterministic=False`):
+
 ```python
 def act(self, candidate_features, deterministic=False):
     logits, value = self.forward(candidate_features)
     dist = Categorical(logits=logits)
-    
+
     if deterministic:
         action = torch.argmax(logits)  # Greedy
     else:
         action = dist.sample()  # Sample from policy
-    
+
     return action, dist.log_prob(action), value, dist.entropy()
 ```
 
 #### **Exploration Mechanisms**
 
 1. **Stochastic Policy Sampling**
+   
    - Policy outputs probability distribution over actions
    - Sampling introduces randomness (exploration)
    - Early in training: distribution more uniform
    - Later in training: distribution more peaked
 
 2. **Entropy Regularization**
+   
    ```python
    loss = policy_loss + value_loss - entropy_coef * entropy
    ```
+   
    - Entropy term (gpu_rl/ppo.py:185) penalizes deterministic policies
    - Coefficient: 0.01 (small weight to allow specialization)
    - Prevents premature convergence to suboptimal action
 
 3. **Value Function Uncertainty**
+   
    - Bootstrapping through value network creates natural uncertainty
    - Different job configurations → different value estimates
    - Exploration happens around high-uncertainty regions
@@ -513,9 +543,11 @@ def act(self, candidate_features, deterministic=False):
 #### **Exploitation Strategy (Evaluation)**
 
 During evaluation (`deterministic=True`):
+
 ```python
 action = torch.argmax(logits)  # Always greedy
 ```
+
 - Selects highest-probability action
 - No stochasticity; deterministic behavior
 - Used to measure policy quality without exploration noise
@@ -539,12 +571,14 @@ Episodes  Policy entropy  Avg action entropy  Interpretation
 #### **Per-Step Reward**
 
 At each step where a job completes:
+
 ```
 reward(t) = -(completion_time - arrival_time)
           = -JCT_job
 ```
 
 **Example**:
+
 - Job arrives at t=100s
 - Job completes at t=350s
 - JCT = 250s
@@ -558,6 +592,7 @@ Episode_Reward = Σ_{t ∈ completions} reward(t)
 ```
 
 **Example** (3-job episode):
+
 - Job 1: arrives 100s, completes 350s → JCT=250s, reward=-250
 - Job 2: arrives 120s, completes 400s → JCT=280s, reward=-280  
 - Job 3: arrives 150s, completes 360s → JCT=210s, reward=-210
@@ -571,6 +606,7 @@ scaled_reward = raw_reward / reward_scale
 ```
 
 **Example**:
+
 - Raw reward: -250
 - Scaled: -250/1000 = -0.25
 - **Purpose**: Normalize reward magnitude for stable learning
@@ -582,12 +618,14 @@ scaled_reward = raw_reward / reward_scale
 **Definition**: JCT = Completion_Time - Arrival_Time
 
 **Justification**:
+
 1. **User-Centric Metric**: Users care about response time
 2. **Optimization Target**: Classical scheduling objective
 3. **Measurable & Deterministic**: Calculated exactly from simulation
 4. **Differentiable Surrogate**: Proxy for cluster efficiency
 
 **Alternative metrics considered**:
+
 - **Makespan** (max JCT): Ignores tail jobs
 - **Throughput** (jobs/sec): Ignores latency
 - **Weighted JCT**: Requires job priority specification
@@ -601,11 +639,13 @@ scaled_reward = raw_reward / reward_scale
 **Signal**: Job completion contributes **negative reward** (-JCT)
 
 **Interpretation**: 
+
 - "Completing jobs is COST to be minimized"
 - Policy learns: "finish jobs as quickly as possible"
 - Smaller negative reward = better outcome (more negative = worse)
 
 **Why negative?**:
+
 - Aligns with typical RL convention: maximize returns
 - Minimizing sum of negative rewards ≡ minimizing sum of positive costs
 - Mathematical: Return = Σ γ^t r_t, maximizing with r_t < 0 minimizes cost
@@ -615,6 +655,7 @@ scaled_reward = raw_reward / reward_scale
 **When**: No job completions at this step
 
 **Interpretation**:
+
 - No immediate performance signal
 - Advantage function handles temporal credit assignment
 - Enables foresight: "this action sets up future completion"
@@ -624,11 +665,13 @@ scaled_reward = raw_reward / reward_scale
 **When**: Never explicitly given
 
 **Surrogate Positive Signal**: 
+
 - Value function (critic) estimates expected future rewards
 - Better state estimates have higher value (less negative future)
 - Policy learns to seek states with high value (less negative futures)
 
 **Example**:
+
 - Action A: completes job in 100s → -100 immediate, but future jobs complete faster
 - Action B: waits 10s, then completes job in 50s → 0 immediate, but -50 later
 - Policy prefers A despite immediate penalty due to value function guidance
@@ -652,6 +695,7 @@ step.reward = scaled_reward
 #### **Why reward_scale = 1000.0?**
 
 **Analysis**:
+
 - Typical JCT: 200-2000 seconds
 - Typical raw reward: -200 to -2000
 - Scaled reward: -0.2 to -2.0
@@ -669,11 +713,13 @@ advantages = (advantages - advantages.mean()) / (advantages.std() + 1e-8)
 ```
 
 **Purpose**:
+
 - Zero-center advantages across trajectory
 - Unit-scale advantages (std = 1)
 - **Effect**: Reduces variance in gradient estimates
 
 **Example**:
+
 - Raw advantages: [-5, -2, 0, 3, 5]
 - Mean: 0.2, Std: 3.96
 - Normalized: [-1.3, -0.56, -0.05, 0.71, 1.3]
@@ -684,16 +730,19 @@ advantages = (advantages - advantages.mean()) / (advantages.std() + 1e-8)
 #### **Implicit Penalties**
 
 1. **Slack Penalties**: 
+   
    - Waiting (no action) → no immediate reward
    - Job stays pending → accumulates JCT
    - Implicitly penalizes indecision
 
 2. **Fragmentation Penalties**:
+   
    - Suboptimal allocation → lower resource utilization
    - Future jobs wait longer → higher JCT
    - Implicit long-term cost
 
 3. **Memory Penalties**:
+   
    - Co-scheduling with wrong batch size → memory overflow
    - **Hard constraint**: Algorithm 2 validates before allowing
    - **Effect**: No infeasible actions possible
@@ -701,6 +750,7 @@ advantages = (advantages - advantages.mean()) / (advantages.std() + 1e-8)
 #### **Explicit Hard Constraints**
 
 1. **Candidate Filtering** (candidate_builder.py):
+   
    ```python
    # Only generate feasible actions
    if len(free_gpus) >= job.num_gpus:
@@ -710,6 +760,7 @@ advantages = (advantages - advantages.mean()) / (advantages.std() + 1e-8)
    ```
 
 2. **Theorem Verification** (gpu_rl/candidate_builder.py:142):
+   
    ```python
    should_share, best_batch, partner_batch = algorithm2(...)
    if not should_share:
@@ -717,6 +768,7 @@ advantages = (advantages - advantages.mean()) / (advantages.std() + 1e-8)
    ```
 
 3. **Environment Validation** (gpu_env/env.py:159):
+   
    ```python
    if not self._decision_feasible(job, decision):
        continue  # Reject infeasible action
@@ -731,21 +783,23 @@ Generalized Advantage Estimation (gpu_rl/ppo.py:121-141):
 ```python
 def compute_returns_advantages(steps, gamma=0.99, gae_lambda=0.95):
     advantages = np.zeros(len(steps))
-    
+
     for idx in reversed(range(len(steps))):
         # TD residual: immediate reward + discounted next value - current value
         delta = reward[idx] + gamma * V(s_{t+1}) - V(s_t)
-        
+
         # GAE combines all future deltas with decay
         advantages[idx] = delta + gamma * gae_lambda * advantages[idx+1]
 ```
 
 **Intuition**:
+
 - Recent rewards have strong signal
 - Distant rewards discounted (γ = 0.99)
 - Advantage = "how much better than expected"
 
 **Example Chain**:
+
 ```
 Step 1: reward=-5, advantage=-2  → action led to below-expected outcome
 Step 2: reward=-2, advantage=+1  → action led to above-expected outcome  
@@ -762,11 +816,13 @@ policy_loss = -min(ratio * advantage, clipped_ratio * advantage)
 ```
 
 **Mechanism**:
+
 - Positive advantage → increase log_prob (more likely)
 - Negative advantage → decrease log_prob (less likely)
 - Clipping prevents overshooting changes
 
 **Example**:
+
 - Advantage = +2: policy increases prob of this action (good outcome)
 - Advantage = -0.5: policy decreases prob (bad outcome)
 
@@ -779,11 +835,13 @@ value_loss = MSE(V(s_t), returns_t)
 ```
 
 **Mechanism**:
+
 - Network learns to predict cumulative reward
 - Future predictions improve credit assignment
 - Reduces variance in policy gradients
 
 **Effect on Exploration**:
+
 - States with uncertain values encourage exploration
 - Confident regions (high value) exploit learned patterns
 - Natural uncertainty-driven exploration emerges
@@ -797,6 +855,7 @@ value_loss = MSE(V(s_t), returns_t)
 #### **What is PPO?**
 
 PPO is a **policy gradient algorithm** that:
+
 1. Collects trajectories by running current policy
 2. Estimates advantages (how good was each action)
 3. Updates policy to increase probability of good actions
@@ -807,14 +866,14 @@ PPO is a **policy gradient algorithm** that:
 
 #### **Why PPO for GPU Scheduling?**
 
-| Criterion | PPO | DQN | A2C | SAC |
-|-----------|-----|-----|-----|-----|
-| **Discrete Actions** | ✅ Good | ✅ Good | ✅ Good | ❌ Continuous |
-| **Stability** | ✅ Very stable | ⚠️ Unstable | ✅ Stable | ✅ Stable |
-| **Sample Efficiency** | ⚠️ Medium | ❌ Low | ✅ High | ✅ Very High |
-| **Simplicity** | ✅ Simple | ❌ Complex | ✅ Simple | ❌ Complex |
-| **Exploration** | ✅ Stochastic | ⚠️ ε-greedy | ✅ Stochastic | ✅ Auto entropy |
-| **Implementation** | ✅ Easy | ⚠️ Hard | ✅ Easy | ⚠️ Medium |
+| Criterion             | PPO           | DQN         | A2C          | SAC            |
+| --------------------- | ------------- | ----------- | ------------ | -------------- |
+| **Discrete Actions**  | ✅ Good        | ✅ Good      | ✅ Good       | ❌ Continuous   |
+| **Stability**         | ✅ Very stable | ⚠️ Unstable | ✅ Stable     | ✅ Stable       |
+| **Sample Efficiency** | ⚠️ Medium     | ❌ Low       | ✅ High       | ✅ Very High    |
+| **Simplicity**        | ✅ Simple      | ❌ Complex   | ✅ Simple     | ❌ Complex      |
+| **Exploration**       | ✅ Stochastic  | ⚠️ ε-greedy | ✅ Stochastic | ✅ Auto entropy |
+| **Implementation**    | ✅ Easy        | ⚠️ Hard     | ✅ Easy       | ⚠️ Medium      |
 
 **Decision**: PPO selected for balance of stability, simplicity, and performance
 
@@ -826,7 +885,7 @@ PPO is a **policy gradient algorithm** that:
 class CandidateActorCritic(nn.Module):
     def __init__(self, feature_dim=24, hidden_dim=128):
         super().__init__()
-        
+
         # Shared encoder
         self.encoder = nn.Sequential(
             nn.Linear(feature_dim, hidden_dim),    # [batch, 24] -> [batch, 128]
@@ -834,43 +893,43 @@ class CandidateActorCritic(nn.Module):
             nn.Linear(hidden_dim, hidden_dim),      # [batch, 128] -> [batch, 128]
             nn.Tanh()
         )
-        
+
         # Actor head (policy)
         self.actor = nn.Linear(hidden_dim, 1)      # [batch, 128] -> [batch, 1]
                                                     # Output: single logit per candidate
-        
+
         # Critic head (value function)
         self.critic = nn.Sequential(
             nn.Linear(hidden_dim, hidden_dim),      # [batch, 128] -> [batch, 128]
             nn.Tanh(),
             nn.Linear(hidden_dim, 1)                # [batch, 128] -> [batch, 1]
         )
-    
+
     def forward(self, candidate_features):
         # Input: [num_candidates, 24]
-        
+
         # Encode all candidates
         encoded = self.encoder(candidate_features)  # [num_candidates, 128]
-        
+
         # Policy logits (one per candidate)
         logits = self.actor(encoded).squeeze(-1)    # [num_candidates]
-        
+
         # Value (aggregate across all candidates)
         pooled = encoded.mean(dim=0)                # [128] - mean pooling
         value = self.critic(pooled).squeeze(-1)     # scalar
-        
+
         return logits, value
 ```
 
 #### **Network Design Rationale**
 
-| Component | Design | Rationale |
-|-----------|--------|-----------|
-| **Encoder** | 2-layer, 128 hidden | Learns shared feature representations |
-| **Actor** | Single layer, 1 output | Logit per candidate, independent scores |
-| **Tanh activation** | Non-linearity | Smooth gradients, output in [-1, 1] |
-| **Critic pool** | Mean aggregation | Single value for entire action set |
-| **Output scaling** | No normalization | Raw logits for Categorical distribution |
+| Component           | Design                 | Rationale                               |
+| ------------------- | ---------------------- | --------------------------------------- |
+| **Encoder**         | 2-layer, 128 hidden    | Learns shared feature representations   |
+| **Actor**           | Single layer, 1 output | Logit per candidate, independent scores |
+| **Tanh activation** | Non-linearity          | Smooth gradients, output in [-1, 1]     |
+| **Critic pool**     | Mean aggregation       | Single value for entire action set      |
+| **Output scaling**  | No normalization       | Raw logits for Categorical distribution |
 
 #### **Forward Pass Example**
 
@@ -881,7 +940,7 @@ tensor shape: [3, 24]
 Encoder layer 1:
   Linear: [3, 24] @ [24, 128] -> [3, 128]
   Tanh: [3, 128] -> [3, 128]
-  
+
 Encoder layer 2:
   Linear: [3, 128] @ [128, 128] -> [3, 128]
   Tanh: [3, 128] -> [3, 128]
@@ -890,7 +949,7 @@ Actor head:
   Linear: [3, 128] @ [128, 1] -> [3, 1]
   Squeeze: [3, 1] -> [3]
   Output logits: [-0.5, 1.2, 0.3]
-  
+
 Critic head:
   Mean pool: [3, 128] -> [128] (average features)
   Linear: [128] @ [128, 128] -> [128]
@@ -945,6 +1004,7 @@ Candidate 3 features [24]  ─┘                          ├─> Mean pool [12
 #### **Design**
 
 The critic (value network) uses:
+
 - **Shared encoder**: Same as actor (parameter sharing)
 - **Independent layers**: Separate from actor for specialization
 - **Aggregation**: Mean pooling over candidates (single value for state)
@@ -952,15 +1012,19 @@ The critic (value network) uses:
 #### **Why Mean Pooling?**
 
 Alternative designs considered:
+
 1. **Single value per candidate**: Would need to learn which candidates are "better"
+   
    - Contradicts actor network's role
    - Redundant with policy
 
 2. **Max pooling**: Takes best candidate's representation
+   
    - Loses diversity information
    - Overestimates state value
 
 3. **Mean pooling** (chosen):
+   
    - Aggregates information across all options
    - Gives single value estimate for current state
    - Regardless of action taken, same state value applies
@@ -979,22 +1043,26 @@ policy_loss = -min(ratio * advantage, clipped_ratio * advantage).mean()
 ```
 
 **Mathematical formulation**:
+
 ```
 L^CLIP(θ) = Ê_t[min(r_t(θ) Â_t, clip(r_t(θ), 1-ε, 1+ε) Â_t)]
 ```
 
 Where:
+
 - r_t(θ) = π_new(a|s) / π_old(a|s) = exp(log π_new - log π_old)
 - Â_t = advantage estimate
 - ε = 0.2 (clip ratio)
 
 **Intuition**:
+
 - Calculate probability ratio (how much policy changed)
 - If advantage is positive: maximize ratio (do more of this)
 - If advantage is negative: minimize ratio (do less of this)
 - Clipping prevents over-updating by more than 1 ± 0.2
 
 **Example**:
+
 ```
 Advantage: 0.5 (good action)
 Ratio: 1.5 (policy now 50% more likely)
@@ -1012,11 +1080,13 @@ value_loss = MSE(value_pred, returns)
 ```
 
 **Formula**:
+
 ```
 L^VF(θ) = (V(s) - R_t)^2
 ```
 
 Where:
+
 - V(s) = critic's value prediction
 - R_t = discounted returns (realized sum of rewards)
 
@@ -1030,17 +1100,20 @@ loss -= entropy_coef * entropy  # Subtract from total loss (minimize entropy dec
 ```
 
 **Formula**:
+
 ```
 H(π) = -Σ π(a|s) log π(a|s)
 ```
 
 **Why subtract entropy?**
+
 - Entropy term appears in loss as **negative coefficient**
 - Minimizing loss → maximizing entropy
 - More entropy → policy stays stochastic
 - Prevents premature convergence to deterministic policy
 
 **Tuning**:
+
 - entropy_coef = 0.01 (small weight)
 - Effect: entropy decreases slightly as training progresses
 - Balance: maintain exploration, don't force randomness
@@ -1052,6 +1125,7 @@ total_loss = policy_loss + value_coef * value_loss - entropy_coef * entropy
 ```
 
 **Hyperparameters** (gpu_rl/ppo.py:144-155):
+
 - value_coef = 0.5: Weight value loss equally with policy
 - entropy_coef = 0.01: Small bonus to keep policy stochastic
 - Policy loss unweighted: Direct optimization of main objective
@@ -1066,36 +1140,38 @@ def compute_returns_advantages(steps, gamma=0.99, gae_lambda=0.95):
     advantages = np.zeros(len(steps))
     next_value = 0.0
     next_advantage = 0.0
-    
+
     # Backwards pass
     for t in reversed(range(len(steps))):
         # Temporal difference error
         delta = steps[t].reward + gamma * next_value * (1 - steps[t].done) - steps[t].value
-        
+
         # GAE combines temporal differences
         advantages[t] = delta + gamma * gae_lambda * (1 - steps[t].done) * next_advantage
-        
+
         # Return = advantage + value (bootstrap)
         returns[t] = advantages[t] + steps[t].value
-        
+
         # Carry forward for next iteration
         next_value = steps[t].value
         next_advantage = advantages[t]
-    
+
     # Normalize advantages for stable learning
     advantages = (advantages - mean(advantages)) / (std(advantages) + 1e-8)
-    
+
     return {"returns": returns, "advantages": advantages}
 ```
 
 #### **GAE Intuition**
 
 **Temporal Difference (TD)**: How surprising is the reward given value estimate?
+
 ```
 δ_t = r_t + γV(s_{t+1}) - V(s_t)
 ```
 
 **Why GAE?**: Trades off bias-variance
+
 - λ = 1.0: Use full trajectory return (high variance, low bias)
 - λ = 0.0: Use 1-step TD (low variance, high bias)
 - λ = 0.95: Blend of both (good compromise)
@@ -1125,6 +1201,7 @@ Result: advantages=[-16.45, -9], returns=[-14.45, -10]
 **Problem**: Large probability ratio changes cause optimization instability
 
 **Scenario**:
+
 - Old policy: π_old(a|s) = 0.1
 - New policy: π_new(a|s) = 0.9
 - Ratio: 0.9/0.1 = 9.0
@@ -1140,11 +1217,13 @@ loss = -min(ratio, clipped_ratio) * advantage
 ```
 
 **Effect**:
+
 - Ratio capped at [0.8, 1.2]
 - Prevents changes > ±20% per update
 - Limits trust region automatically
 
 **Graphical Intuition**:
+
 ```
 With positive advantage (good action):
 Without clip:  gradient ∝ ratio (unbounded)
@@ -1160,11 +1239,13 @@ With clip:     gradient ∝ max(ratio, 0.8) (at least 0.2× reduction)
 #### **What is Policy Entropy?**
 
 For categorical distribution over actions:
+
 ```
 H(π) = -Σ_a π(a) log π(a)
 ```
 
 **Interpretation**:
+
 - H = 0: Deterministic (100% on one action)
 - H = ln(num_actions): Uniform (equal probability all actions)
 - Higher entropy = more stochastic
@@ -1176,6 +1257,7 @@ loss = policy_loss + value_loss - entropy_coef * entropy
 ```
 
 **Gradient flow**:
+
 ```
 d(loss)/dθ = d(policy_loss)/dθ + ... - 0.01 * d(entropy)/dθ
 
@@ -1186,19 +1268,21 @@ d(entropy)/dθ > 0 when policy becomes more deterministic
 
 #### **Why Maintain Entropy?**
 
-| Aspect | Deterministic Policy | Stochastic Policy |
-|--------|---------------------|-------------------|
-| **Efficiency** | Fast inference | Slightly slower |
-| **Exploration** | None (greedy) | Natural sampling |
-| **Generalization** | Poor on novel states | Better coverage |
-| **Stability** | Can get stuck | Avoids local optima |
+| Aspect             | Deterministic Policy | Stochastic Policy   |
+| ------------------ | -------------------- | ------------------- |
+| **Efficiency**     | Fast inference       | Slightly slower     |
+| **Exploration**    | None (greedy)        | Natural sampling    |
+| **Generalization** | Poor on novel states | Better coverage     |
+| **Stability**      | Can get stuck        | Avoids local optima |
 
 **Hyperparameter tuning**:
+
 - entropy_coef = 0.01: Only slight encouragement
 - entropy_coef = 0.1: Strong encouragement (more exploration)
 - entropy_coef = 0.001: Weak encouragement (quick convergence)
 
 **Schedule**: Could also decay over time:
+
 ```python
 entropy_coef = 0.01 * (1 - episode / max_episodes)  # Decay over time
 ```
@@ -1212,6 +1296,7 @@ optimizer = torch.optim.Adam(policy.parameters(), lr=3e-4)
 ```
 
 **Effect**:
+
 - Too high (1e-2): Unstable training, divergence
 - Too low (1e-5): Slow convergence, many episodes needed
 - 3e-4: Standard RL rate, good compromise
@@ -1226,6 +1311,7 @@ delta = steps[t].reward + gamma * next_value - steps[t].value
 ```
 
 **Effect**:
+
 - γ = 0.9: Short-term focus, fast convergence but myopic
 - γ = 0.99: Long-term focus, foresight but slower
 - γ = 0.999: Very long-term, risky in stochastic environments
@@ -1240,6 +1326,7 @@ advantage[t] = delta[t] + gamma * gae_lambda * advantage[t+1]
 ```
 
 **Effect**:
+
 - λ = 1.0: Full return (high variance)
 - λ = 0.95: Good bias-variance tradeoff
 - λ = 0.5: More bootstrapping, lower variance
@@ -1254,6 +1341,7 @@ clipped_ratio = clamp(ratio, 1 - 0.2, 1 + 0.2)
 ```
 
 **Effect**:
+
 - clip_ratio = 0.05: Conservative updates, slow learning
 - clip_ratio = 0.1: Medium updates, stable
 - clip_ratio = 0.2: Moderate updates, fast learning
@@ -1268,6 +1356,7 @@ loss = policy_loss + 0.5 * value_loss - entropy_coef * entropy
 ```
 
 **Effect**:
+
 - value_coef = 0.0: Don't train value function (poor advantage estimates)
 - value_coef = 0.5: Equal weight to policy and value
 - value_coef = 1.0: Emphasize value learning (smoother returns)
@@ -1282,6 +1371,7 @@ loss = ... - 0.01 * entropy
 ```
 
 **Effect**:
+
 - entropy_coef = 0.0: No entropy bonus (deterministic policy)
 - entropy_coef = 0.01: Gentle entropy maintenance
 - entropy_coef = 0.1: Strong exploration encouragement
@@ -1300,6 +1390,7 @@ for epoch in range(train_epochs):
 ```
 
 **Effect**:
+
 - train_epochs = 1: One pass per rollout (high variance)
 - train_epochs = 4: Reuse trajectory 4 times (good learning)
 - train_epochs = 10: Overtraining on same data (overfitting)
@@ -1313,14 +1404,14 @@ for epoch in range(train_epochs):
 ### 5.1 Algorithm Comparison Matrix
 
 | Algorithm | Discrete | Continuous | On/Off Policy | Stability | Sample Efficiency | Implementation |
-|-----------|----------|------------|---------------|-----------|------------------|-----------------|
-| **PPO** | ✅ | ❌ | On-policy | ⭐⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐ |
-| **DQN** | ✅ | ❌ | Off-policy | ⭐⭐ | ⭐⭐ | ⭐⭐ |
-| **A2C** | ✅ | ✅ | On-policy | ⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐ |
-| **A3C** | ✅ | ✅ | On-policy | ⭐⭐ | ⭐⭐⭐⭐ | ⭐ |
-| **SAC** | ❌ | ✅ | Off-policy | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐ |
-| **TD3** | ❌ | ✅ | Off-policy | ⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐ |
-| **TRPO** | ✅ | ✅ | On-policy | ⭐⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐ |
+| --------- | -------- | ---------- | ------------- | --------- | ----------------- | -------------- |
+| **PPO**   | ✅        | ❌          | On-policy     | ⭐⭐⭐⭐⭐     | ⭐⭐⭐               | ⭐⭐⭐⭐           |
+| **DQN**   | ✅        | ❌          | Off-policy    | ⭐⭐        | ⭐⭐                | ⭐⭐             |
+| **A2C**   | ✅        | ✅          | On-policy     | ⭐⭐⭐       | ⭐⭐⭐               | ⭐⭐⭐            |
+| **A3C**   | ✅        | ✅          | On-policy     | ⭐⭐        | ⭐⭐⭐⭐              | ⭐              |
+| **SAC**   | ❌        | ✅          | Off-policy    | ⭐⭐⭐⭐      | ⭐⭐⭐⭐              | ⭐⭐             |
+| **TD3**   | ❌        | ✅          | Off-policy    | ⭐⭐⭐⭐      | ⭐⭐⭐               | ⭐⭐             |
+| **TRPO**  | ✅        | ✅          | On-policy     | ⭐⭐⭐⭐⭐     | ⭐⭐⭐               | ⭐              |
 
 ### 5.2 Deep Q-Network (DQN)
 
@@ -1339,11 +1430,13 @@ DQN learns Q-function: Q(s,a) = expected return from state s taking action a
 #### **Why DQN for GPU Scheduling?**
 
 **Advantages**:
+
 - Off-policy: Can reuse old experience efficiently
 - Proven in Atari (discrete actions)
 - Simple exploration (ε-greedy)
 
 **Disadvantages**:
+
 - **Instability**: Bootstrapping in policy gradient can diverge
 - **Overestimation**: Q-values can diverge without careful tuning
 - **Slow learning**: Replay buffer needs many samples
@@ -1351,12 +1444,12 @@ DQN learns Q-function: Q(s,a) = expected return from state s taking action a
 
 #### **Why PPO > DQN for this problem**
 
-| Aspect | DQN | PPO | Winner |
-|--------|-----|-----|--------|
-| **Stability** | Fragile, many tricks needed | Robust, clipping handles it | PPO |
-| **Convergence** | Slower (off-policy correction) | Faster (on-policy) | PPO |
-| **Hyperparameter sensitivity** | High | Low | PPO |
-| **Offline learning** | ✅ Naturally supports | ❌ Not ideal | DQN |
+| Aspect                         | DQN                            | PPO                         | Winner |
+| ------------------------------ | ------------------------------ | --------------------------- | ------ |
+| **Stability**                  | Fragile, many tricks needed    | Robust, clipping handles it | PPO    |
+| **Convergence**                | Slower (off-policy correction) | Faster (on-policy)          | PPO    |
+| **Hyperparameter sensitivity** | High                           | Low                         | PPO    |
+| **Offline learning**           | ✅ Naturally supports           | ❌ Not ideal                 | DQN    |
 
 **Verdict**: PPO better for fast convergence on this problem
 
@@ -1365,6 +1458,7 @@ DQN learns Q-function: Q(s,a) = expected return from state s taking action a
 #### **Algorithm Overview**
 
 Two networks learning together:
+
 - **Actor**: Policy network π(a|s), improves action selection
 - **Critic**: Value network V(s), estimates state value
 
@@ -1378,6 +1472,7 @@ Two networks learning together:
 #### **A2C (Synchronous)**
 
 Multiple workers collect experience synchronously:
+
 ```
 ┌─────────┬─────────┬─────────┐
 │Worker 1 │Worker 2 │Worker N │
@@ -1392,6 +1487,7 @@ Multiple workers collect experience synchronously:
 #### **A3C (Asynchronous)**
 
 Workers update independently:
+
 ```
 Worker 1 ──┐
 Worker 2 ──┼─> Shared parameters (with locks)
@@ -1400,12 +1496,12 @@ Worker N ──┘
 
 #### **Why PPO > A2C/A3C?**
 
-| Aspect | A2C | A3C | PPO | Winner |
-|--------|-----|-----|-----|--------|
-| **Stability** | Good | Poor (async) | Excellent | PPO |
-| **Parallel efficiency** | N workers best | N workers worse | 1 worker fine | PPO |
-| **Convergence** | Good | Variable | Excellent | PPO |
-| **Implementation** | Medium | Complex | Simple | PPO |
+| Aspect                  | A2C            | A3C             | PPO           | Winner |
+| ----------------------- | -------------- | --------------- | ------------- | ------ |
+| **Stability**           | Good           | Poor (async)    | Excellent     | PPO    |
+| **Parallel efficiency** | N workers best | N workers worse | 1 worker fine | PPO    |
+| **Convergence**         | Good           | Variable        | Excellent     | PPO    |
+| **Implementation**      | Medium         | Complex         | Simple        | PPO    |
 
 **Verdict**: PPO more stable, simpler for single-worker setting
 
@@ -1426,24 +1522,26 @@ Off-policy algorithm with maximum entropy framework:
 #### **Why SAC for Continuous Control?**
 
 **Strengths**:
+
 - Continuous action space natural
 - Auto-tuned entropy (α) adapts exploration
 - Off-policy: sample efficient
 - Stable training
 
 **Weaknesses**:
+
 - GPU scheduling actions are **discrete** (candidate index)
 - Would need to convert discrete → continuous (artificial)
 - Unnecessary complexity for this problem
 
 #### **Why PPO > SAC here?**
 
-| Aspect | SAC | PPO | Winner |
-|--------|-----|-----|--------|
-| **Action space** | Continuous | Discrete ✅ | PPO |
-| **Implementation** | Complex (3 networks) | Simple (1 network) | PPO |
-| **Sample efficiency** | Excellent (off-policy) | Good (on-policy) | SAC |
-| **Hyperparameter tuning** | Auto-α, few knobs | Few hyperparams | SAC |
+| Aspect                    | SAC                    | PPO                | Winner |
+| ------------------------- | ---------------------- | ------------------ | ------ |
+| **Action space**          | Continuous             | Discrete ✅         | PPO    |
+| **Implementation**        | Complex (3 networks)   | Simple (1 network) | PPO    |
+| **Sample efficiency**     | Excellent (off-policy) | Good (on-policy)   | SAC    |
+| **Hyperparameter tuning** | Auto-α, few knobs      | Few hyperparams    | SAC    |
 
 **Verdict**: PPO better because problem is discrete; SAC unnecessary complexity
 
@@ -1452,6 +1550,7 @@ Off-policy algorithm with maximum entropy framework:
 #### **Algorithm Overview**
 
 Improved DDPG for continuous control:
+
 - Two Q-networks (reduces overestimation)
 - Delayed policy updates
 - Target smoothing (noise in targets)
@@ -1479,19 +1578,20 @@ Solved via line search and natural gradient descent.
 
 #### **PPO vs TRPO**
 
-| Aspect | TRPO | PPO | Winner |
-|--------|------|-----|--------|
-| **Stability** | Excellent | Excellent | Tie |
-| **Convergence** | Good | Slightly better | PPO |
-| **Complexity** | High (line search) | Low (clipping) | PPO |
-| **Implementation** | Hard (requires Hessian) | Easy (gradient) | PPO |
-| **Performance** | Comparable | Comparable | Tie |
+| Aspect             | TRPO                    | PPO             | Winner |
+| ------------------ | ----------------------- | --------------- | ------ |
+| **Stability**      | Excellent               | Excellent       | Tie    |
+| **Convergence**    | Good                    | Slightly better | PPO    |
+| **Complexity**     | High (line search)      | Low (clipping)  | PPO    |
+| **Implementation** | Hard (requires Hessian) | Easy (gradient) | PPO    |
+| **Performance**    | Comparable              | Comparable      | Tie    |
 
 **PPO Wins Because**: Simpler implementation with comparable performance
 
 #### **Why Not Use TRPO?**
 
 PPO achieves same trust region guarantee more simply:
+
 - TRPO: Complex conjugate gradient method
 - PPO: Simple clipping mechanism
 - Both prevent catastrophic updates
@@ -1502,19 +1602,20 @@ PPO achieves same trust region guarantee more simply:
 
 **Scoring**: (1=poor, 5=excellent)
 
-| Criterion | Weight | PPO | DQN | A2C | SAC | TRPO | Score |
-|-----------|--------|-----|-----|-----|-----|------|-------|
-| Discrete actions | 20% | 5 | 5 | 5 | 1 | 5 | ✓ PPO tied |
-| Stability | 25% | 5 | 2 | 3 | 5 | 5 | ✓ PPO tied |
-| Sample efficiency | 15% | 3 | 2 | 3 | 5 | 3 | ✗ SAC wins |
-| Simplicity | 20% | 5 | 2 | 4 | 2 | 2 | ✓ PPO wins |
-| Fast convergence | 15% | 4 | 2 | 3 | 4 | 4 | ✓ PPO/SAC/TRPO |
-| Implementation | 5% | 5 | 2 | 4 | 2 | 1 | ✓ PPO wins |
-| **Weighted Score** | | **4.55** | **2.6** | **3.7** | **3.3** | **3.9** | **PPO Winner** |
+| Criterion          | Weight | PPO      | DQN     | A2C     | SAC     | TRPO    | Score          |
+| ------------------ | ------ | -------- | ------- | ------- | ------- | ------- | -------------- |
+| Discrete actions   | 20%    | 5        | 5       | 5       | 1       | 5       | ✓ PPO tied     |
+| Stability          | 25%    | 5        | 2       | 3       | 5       | 5       | ✓ PPO tied     |
+| Sample efficiency  | 15%    | 3        | 2       | 3       | 5       | 3       | ✗ SAC wins     |
+| Simplicity         | 20%    | 5        | 2       | 4       | 2       | 2       | ✓ PPO wins     |
+| Fast convergence   | 15%    | 4        | 2       | 3       | 4       | 4       | ✓ PPO/SAC/TRPO |
+| Implementation     | 5%     | 5        | 2       | 4       | 2       | 1       | ✓ PPO wins     |
+| **Weighted Score** |        | **4.55** | **2.6** | **3.7** | **3.3** | **3.9** | **PPO Winner** |
 
 #### **Final Justification**
 
 **PPO selected because**:
+
 1. ✅ Excellent for discrete action spaces (our problem)
 2. ✅ Stable training (fewer hyperparameter tricks)
 3. ✅ Fast convergence (on-policy learning)
@@ -1532,14 +1633,14 @@ PPO achieves same trust region guarantee more simply:
 
 Six deep learning models with different characteristics:
 
-| Model | Category | Type | Base Throughput | Scaling | Iters | Purpose |
-|-------|----------|------|-----------------|---------|-------|---------|
-| **BERT** | Communication-heavy | NLP | 50 samples/s | α=0.90 | 1000 | Distributed training dominant |
-| **DeepSpeech2** | Memory-heavy | Speech | 60 samples/s | α=0.88 | 800 | High memory bandwidth |
-| **ImageNet** | Compute-heavy | Vision | 100 samples/s | α=0.95 | 300 | Compute-intensive training |
-| **YOLOv3** | Compute-heavy | Vision | 80 samples/s | α=0.93 | 400 | Real-time detection |
-| **CIFAR-10** | Compute-heavy | Vision | 200 samples/s | α=0.98 | 200 | Fast training (small model) |
-| **NCF** | Memory-heavy | Recommendation | 150 samples/s | α=0.92 | 500 | Embedding-based learning |
+| Model           | Category            | Type           | Base Throughput | Scaling | Iters | Purpose                       |
+| --------------- | ------------------- | -------------- | --------------- | ------- | ----- | ----------------------------- |
+| **BERT**        | Communication-heavy | NLP            | 50 samples/s    | α=0.90  | 1000  | Distributed training dominant |
+| **DeepSpeech2** | Memory-heavy        | Speech         | 60 samples/s    | α=0.88  | 800   | High memory bandwidth         |
+| **ImageNet**    | Compute-heavy       | Vision         | 100 samples/s   | α=0.95  | 300   | Compute-intensive training    |
+| **YOLOv3**      | Compute-heavy       | Vision         | 80 samples/s    | α=0.93  | 400   | Real-time detection           |
+| **CIFAR-10**    | Compute-heavy       | Vision         | 200 samples/s   | α=0.98  | 200   | Fast training (small model)   |
+| **NCF**         | Memory-heavy        | Recommendation | 150 samples/s   | α=0.92  | 500   | Embedding-based learning      |
 
 #### **Why These Models?**
 
@@ -1565,12 +1666,14 @@ def build_exact_workload(
 #### **Generation Process**
 
 **Step 1: Model Selection**
+
 ```python
 models = ["bert", "deepspeech2", "cifar10", "imagenet", "yolov3", "ncf"]
 # Sample randomly without replacement (cycle through models)
 ```
 
 **Step 2: Arrival Time Generation**
+
 ```
 if with_poisson_arrivals:
     inter_arrival = Exponential(λ=1/mean_arrival)  # mean_arrival = 71s
@@ -1582,6 +1685,7 @@ else:
 
 **Step 3: Job Parameter Assignment**
 For each job:
+
 ```python
 # Model-specific parameters from trace
 α_comp, β_comp, α_comm, β_comm = model_params[model_name]
@@ -1606,6 +1710,7 @@ job = DDLJob(
 ```
 
 **Example Job**:
+
 ```python
 DDLJob(
     job_id=5,
@@ -1630,11 +1735,12 @@ DDLJob(
 For each candidate action, compute 24-dimensional feature vector:
 
 **Code**:
+
 ```python
 def _features(obs, job, partner, action_flags, theorem_jct=0.0):
     cluster = obs["cluster"]
     total_gpus = len(cluster.gpus)
-    
+
     # 1. Global features (6)
     global_features = [
         obs["time"] / 10000.0,
@@ -1644,7 +1750,7 @@ def _features(obs, job, partner, action_flags, theorem_jct=0.0):
         len(obs["pending_jobs"]) / total_jobs,
         len(obs["running_jobs"]) / total_jobs,
     ]
-    
+
     # 2. Primary job features (7)
     job_features = [
         (obs["time"] - job.arrival_time) / 10000.0,          # Wait time
@@ -1655,16 +1761,16 @@ def _features(obs, job, partner, action_flags, theorem_jct=0.0):
         job.estimated_memory_gb(None) / 40.0,                # Memory fraction
         MODEL_CATEGORY.get(job.model_name, 0.0)              # Model type
     ]
-    
+
     # 3. Partner job features (7)
     partner_features = [... same as job_features for partner ...]
-    
+
     # 4. Action flags (3)
     action_flags = [1.0, 0.0, 0.0]  # e.g., solo=1, share=0, wait=0
-    
+
     # 5. Theorem JCT (1)
     theorem_jct = [theorem_jct / 10000.0]
-    
+
     return np.array(global_features + job_features + partner_features + 
                     action_flags + [theorem_jct])
 ```
@@ -1673,16 +1779,17 @@ def _features(obs, job, partner, action_flags, theorem_jct=0.0):
 
 All features normalized to approximately [-1, 1] range:
 
-| Feature | Min | Max | Norm Factor |
-|---------|-----|-----|-------------|
-| Time, duration | 0 | 10000s | / 10000 |
-| GPU counts | 0 | 16 | / 16 |
-| Batch sizes | 1 | 128 | / 128 |
-| Iterations | 0 | 5000 | / 5000 |
-| Memory (GB) | 0 | 40 | / 40 |
-| Model type | 0 | 1 | 0 or 1 (binary) |
+| Feature        | Min | Max    | Norm Factor     |
+| -------------- | --- | ------ | --------------- |
+| Time, duration | 0   | 10000s | / 10000         |
+| GPU counts     | 0   | 16     | / 16            |
+| Batch sizes    | 1   | 128    | / 128           |
+| Iterations     | 0   | 5000   | / 5000          |
+| Memory (GB)    | 0   | 40     | / 40            |
+| Model type     | 0   | 1      | 0 or 1 (binary) |
 
 **Why normalize?**
+
 - Neural networks learn better with [-1, 1] inputs
 - Prevents gradient vanishing/exploding
 - Fair weighting across features (no feature dominates)
@@ -1700,15 +1807,15 @@ def step(self, action=None):
         for job_id, decision in action.items():
             job = find_job_by_id(job_id)
             self._start_job(job, decision)
-    
+
     # 2. Simulate until next event
     reward = 0.0
     done = False
-    
+
     while len(self.timeline) > 0:
         next_time, event = self.timeline.pop()
         self.wall_time = next_time
-        
+
         # Handle job arrival
         if isinstance(event, tuple) and event[0] == "arrival":
             job_id = event[1]
@@ -1717,35 +1824,35 @@ def step(self, action=None):
             if self.auto_schedule_events:
                 self._apply_scheduler()  # Run baseline if enabled
             break  # Return to policy for decision
-        
+
         # Handle job completion
         if isinstance(event, CompletionEvent):
             job = find_job_by_id(event.job_id)
             if event.version != job.completion_event_version:
                 continue  # Stale event
-            
+
             # Job finishes
             partner = job.sharing_partner
             job.advance_progress(self.wall_time)
             self.running_jobs.remove(job)
             self.finished_jobs.append(job)
-            
+
             # Reward calculation
             jct = job.completion_time - job.arrival_time
             reward -= jct
-            
+
             # Restore partner if co-scheduled
             if partner:
                 self._restore_partner_after_completion(partner)
-            
+
             if self.auto_schedule_events:
                 self._apply_scheduler()
             break  # Return to policy
-    
+
     # 3. Check termination
     if len(self.finished_jobs) == len(self.jobs):
         done = True
-    
+
     return self.observe(), reward, done
 ```
 
@@ -1757,15 +1864,16 @@ Events stored in priority queue (min-heap by time):
 class Timeline:
     def __init__(self):
         self.events = []  # [(time, event), ...]
-    
+
     def push(self, time, event):
         heapq.heappush(self.events, (time, event))
-    
+
     def pop(self):
         return heapq.heappop(self.events)
 ```
 
 **Events**:
+
 1. **Job Arrival**: (arrival_time, ("arrival", job_id))
 2. **Job Completion**: (completion_time, CompletionEvent(job_id, version))
 
@@ -1780,7 +1888,7 @@ for episode in range(200):
     # Generate new workload
     episode_seed = random.randint(0, 2**31-1)
     env = make_env(seed=episode_seed, num_jobs=30, ...)
-    
+
     # Collect trajectory
     steps, summary, _ = run_policy_episode(
         policy=current_policy,
@@ -1788,12 +1896,13 @@ for episode in range(200):
         deterministic=False,  # Exploration
         ...
     )
-    
+
     # Update policy
     ppo_update(policy, optimizer, steps, ...)
 ```
 
 **Characteristics**:
+
 - Different workload (seed) each episode
 - Stochastic policy (exploration)
 - 200-1000 jobs typical
@@ -1813,12 +1922,13 @@ for seed in eval_seeds:
         deterministic=True,  # No exploration
         ...
     )
-    
+
     # Record metrics
     avg_jct, p50_jct, p99_jct, ...
 ```
 
 **Characteristics**:
+
 - Fixed seeds for comparison
 - Deterministic policy (no exploration)
 - Same evaluation workload across all policies
@@ -1861,6 +1971,7 @@ fieldnames = [
 ```
 
 **Output**:
+
 ```csv
 episode,seed,return,jobs_finished,avg_jct,makespan,loss,policy_loss,value_loss,entropy,eval_avg_jct
 1,1234567,-1523.45,30,50.78,500.2,0.34,0.22,0.18,1.23,
@@ -1910,7 +2021,7 @@ result_dir.mkdir(parents=True, exist_ok=True)
 best_eval_jct = float("inf")
 
 for episode in range(1, num_episodes + 1):
-    
+
     ### Step 1: Collect Rollout Data ###
     episode_seed = random.randint(0, 2**31 - 1)
     steps, summary, env = run_policy_episode(
@@ -1923,10 +2034,10 @@ for episode in range(1, num_episodes + 1):
         device=device,
         collect=True  # Store trajectory
     )
-    
+
     # steps: List[RolloutStep] with trajectory data
     # summary: {"jobs_finished": 30, "avg_jct": 50.2, ...}
-    
+
     ### Step 2: Update Policy via PPO ###
     update_metrics = ppo_update(
         policy=policy,
@@ -1937,9 +2048,9 @@ for episode in range(1, num_episodes + 1):
         gae_lambda=0.95,
         device=device
     )
-    
+
     # update_metrics: {"loss": 0.12, "policy_loss": 0.08, ...}
-    
+
     ### Step 3: Periodic Evaluation ###
     eval_avg_jct = ""
     if episode % eval_interval == 0 or episode == num_episodes:
@@ -1949,7 +2060,7 @@ for episode in range(1, num_episodes + 1):
             device=device,
             seeds=[10_001, 10_002, 10_003]
         )
-        
+
         # Save checkpoints
         checkpoint = {
             "model_state_dict": policy.state_dict(),
@@ -1958,11 +2069,11 @@ for episode in range(1, num_episodes + 1):
             ...
         }
         torch.save(checkpoint, model_dir / "latest.pt")
-        
+
         if eval_avg_jct < best_eval_jct:
             best_eval_jct = eval_avg_jct
             torch.save(checkpoint, model_dir / "best.pt")
-    
+
     ### Step 4: Log Results ###
     row = {
         "episode": episode,
@@ -1977,7 +2088,7 @@ for episode in range(1, num_episodes + 1):
         "entropy": update_metrics["entropy"],
         "eval_avg_jct": eval_avg_jct,
     }
-    
+
     writer.writerow(row)
     print(f"episode={episode} avg_jct={summary['avg_jct']:.2f} "
           f"loss={update_metrics['loss']:.4f} eval={eval_avg_jct}")
@@ -2050,7 +2161,7 @@ Computed per evaluation run:
 ```python
 def evaluate_policy(policy, seeds, deterministic=True):
     rows = []
-    
+
     for seed in seeds:
         steps, metrics, env = run_policy_episode(
             policy=policy,
@@ -2058,11 +2169,11 @@ def evaluate_policy(policy, seeds, deterministic=True):
             deterministic=True,  # Greedy action selection
             ...
         )
-        
+
         # Extract metrics from final environment
         jcts = [job.completion_time - job.arrival_time 
                 for job in env.finished_jobs]
-        
+
         metrics = {
             "jobs_finished": len(env.finished_jobs),
             "avg_jct": mean(jcts),
@@ -2074,9 +2185,9 @@ def evaluate_policy(policy, seeds, deterministic=True):
                           for job in env.finished_jobs),
             "cluster_goodput": total_samples / makespan,
         }
-        
+
         rows.append(metrics)
-    
+
     # Average across seeds
     avg_jct = mean([row["avg_jct"] for row in rows])
     return avg_jct, rows
@@ -2086,15 +2197,15 @@ def evaluate_policy(policy, seeds, deterministic=True):
 
 Logged during training:
 
-| Metric | Definition | Typical Range | Interpretation |
-|--------|-----------|----------------|-----------------|
-| **return** | Sum of episode rewards | -2000 to -100 | More negative = worse (higher JCT) |
-| **avg_jct** | Mean job completion time | 30-200 sec | Lower is better |
-| **makespan** | Time to finish all jobs | 300-1000 sec | Lower is better |
-| **loss** | Total PPO loss | 0.01-1.0 | Lower is better |
-| **policy_loss** | Policy gradient component | 0.001-0.5 | Lower indicates convergence |
-| **value_loss** | Value prediction error | 0.001-0.5 | Lower indicates better value estimates |
-| **entropy** | Policy stochasticity | 0.5-2.0 nats | Balanced: should stay ~0.5-1.0 |
+| Metric          | Definition                | Typical Range | Interpretation                         |
+| --------------- | ------------------------- | ------------- | -------------------------------------- |
+| **return**      | Sum of episode rewards    | -2000 to -100 | More negative = worse (higher JCT)     |
+| **avg_jct**     | Mean job completion time  | 30-200 sec    | Lower is better                        |
+| **makespan**    | Time to finish all jobs   | 300-1000 sec  | Lower is better                        |
+| **loss**        | Total PPO loss            | 0.01-1.0      | Lower is better                        |
+| **policy_loss** | Policy gradient component | 0.001-0.5     | Lower indicates convergence            |
+| **value_loss**  | Value prediction error    | 0.001-0.5     | Lower indicates better value estimates |
+| **entropy**     | Policy stochasticity      | 0.5-2.0 nats  | Balanced: should stay ~0.5-1.0         |
 
 ### 7.4 Convergence Indicators
 
@@ -2120,12 +2231,14 @@ Episodes 101+:   Policy converged
 #### **Convergence Criteria**
 
 **Training converged when**:
+
 1. `avg_jct` improvement < 1% over 20 episodes
 2. `loss` < 0.01 for 10+ consecutive episodes
 3. `entropy` stabilized (not decreasing further)
 4. `eval_avg_jct` plateau for 30 episodes
 
 **Example**:
+
 ```python
 if (episode > 100 and 
     abs(current_avg_jct - prev_10_avg) / prev_10_avg < 0.01 and
@@ -2148,7 +2261,7 @@ with open(metrics_path, 'w', newline='') as f:
         "eval_avg_jct"
     ])
     writer.writeheader()
-    
+
     for episode in range(1, num_episodes + 1):
         row = {
             "episode": episode,
@@ -2244,12 +2357,14 @@ Avg JCT (seconds)
 ```
 
 **Interpretation**:
+
 - **Y-axis**: Average Job Completion Time (lower is better)
 - **X-axis**: Training episode number
 - **Trajectory**: Descending curve indicates learning
 - **Plateau**: Indicates convergence
 
 **Example Readings**:
+
 - Episode 1: 150s (untrained, random policy)
 - Episode 50: 60s (learned reasonable scheduling)
 - Episode 100: 42s (converged)
@@ -2257,21 +2372,23 @@ Avg JCT (seconds)
 
 #### **What Each Phase Indicates**
 
-| Phase | Episodes | Pattern | Interpretation |
-|-------|----------|---------|-----------------|
-| **Exploration** | 1-20 | High variance, downtrend | Policy learning basic patterns |
-| **Refinement** | 21-75 | Lower variance, steep drop | Policy converging to good strategy |
-| **Convergence** | 76-150 | Plateau or minor changes | Policy found local optimum |
-| **Stability** | 151+ | Flat line | Converged; no further improvement |
+| Phase           | Episodes | Pattern                    | Interpretation                     |
+| --------------- | -------- | -------------------------- | ---------------------------------- |
+| **Exploration** | 1-20     | High variance, downtrend   | Policy learning basic patterns     |
+| **Refinement**  | 21-75    | Lower variance, steep drop | Policy converging to good strategy |
+| **Convergence** | 76-150   | Plateau or minor changes   | Policy found local optimum         |
+| **Stability**   | 151+     | Flat line                  | Converged; no further improvement  |
 
 #### **Success Criteria**
 
 ✅ **Good training**:
+
 - Final JCT < 50% of initial random
 - Convergence by episode 100
 - Smooth curve without sharp jumps
 
 ❌ **Problem signs**:
+
 - No improvement (flat line throughout)
 - Spiky/oscillating curve
 - Divergence (increasing over time)
@@ -2292,17 +2409,20 @@ Loss
 ```
 
 **Components**:
+
 ```
 Total Loss = Policy Loss + 0.5 * Value Loss - 0.01 * Entropy
 ```
 
 **Interpretation**:
+
 - **Y-axis**: Loss value (lower is better)
 - **X-axis**: Episode number
 - **Trend**: Should decrease and stabilize
 - **Plateau**: Indicates convergence
 
 **Example**:
+
 - Episode 1: Loss = 0.50
 - Episode 50: Loss = 0.12
 - Episode 100: Loss = 0.02
@@ -2315,6 +2435,7 @@ Policy Loss = -min(ratio * advantage, clipped_ratio * advantage)
 ```
 
 **Why decreases**:
+
 - Early: Many bad actions (negative advantages) → high loss
 - Late: Most actions have positive/balanced advantages → low loss
 - Minimum at convergence: Loss ≈ 0 (policy stable)
@@ -2326,11 +2447,13 @@ Value Loss = (V(s) - returns)^2
 ```
 
 **Trajectory**:
+
 - Early: Value function random → MSE high (~0.5)
 - Mid: Value learning improves → MSE decreasing (~0.1)
 - Late: Value accurate → MSE low (~0.01)
 
 **Example**:
+
 ```
 Episode  Policy Loss  Value Loss  Total Loss
 1        0.30         0.50        0.30 + 0.5*0.50 - 0.01*1.5 = 0.54
@@ -2353,20 +2476,24 @@ Entropy (nats)
 ```
 
 **Definition**:
+
 ```
 H(π) = -Σ π(a) log π(a)
 ```
 
 For K candidate actions:
+
 - Max entropy: H = ln(K) (uniform distribution)
 - Min entropy: H = 0 (deterministic)
 
 **Typical Range**:
+
 - If 5 candidates: H_max = ln(5) = 1.61 nats
 - Early training: H ≈ 1.4 (fairly uniform)
 - Late training: H ≈ 0.5 (peaked on few actions)
 
 **Interpretation**:
+
 - **High entropy (1.0-1.6)**: Policy exploring all options
 - **Medium entropy (0.5-1.0)**: Policy has preferences but still flexible
 - **Low entropy (0.0-0.5)**: Policy deterministic, risk of suboptimality
@@ -2384,6 +2511,7 @@ If entropy increases, loss increases (since we're minimizing loss)
 ```
 
 BUT entropy coefficient is small (0.01), so:
+
 - Primary goal: Maximize advantage (reduce loss)
 - Secondary goal: Maintain entropy bonus
 
@@ -2409,21 +2537,23 @@ Jobs Completed
 **Metric**: `len(env.finished_jobs)`
 
 **Interpretation**:
+
 - 30 jobs in workload
 - All training episodes should complete all 30
 - If less: Policy timeout or deadlock (debugging needed)
 
 #### **JCT Distribution Metrics**
 
-| Metric | Definition | Example | Interpretation |
-|--------|-----------|---------|-----------------|
-| **Min JCT** | Fastest job | 5 sec | Small job completes quickly |
-| **Avg JCT** | Mean completion time | 42 sec | Average response time |
-| **Median JCT** | 50th percentile | 40 sec | Typical job time |
-| **P99 JCT** | 99th percentile | 180 sec | Worst-case outlier |
-| **Max JCT** | Slowest job | 250 sec | Longest-running job |
+| Metric         | Definition           | Example | Interpretation              |
+| -------------- | -------------------- | ------- | --------------------------- |
+| **Min JCT**    | Fastest job          | 5 sec   | Small job completes quickly |
+| **Avg JCT**    | Mean completion time | 42 sec  | Average response time       |
+| **Median JCT** | 50th percentile      | 40 sec  | Typical job time            |
+| **P99 JCT**    | 99th percentile      | 180 sec | Worst-case outlier          |
+| **Max JCT**    | Slowest job          | 250 sec | Longest-running job         |
 
 **Why these matter**:
+
 - **Min**: Best case scenario
 - **Avg**: Primary optimization target
 - **Median**: Typical user experience
@@ -2448,6 +2578,7 @@ Makespan      320.0 sec  -22%     -10%
 ```
 
 **Interpretation**:
+
 - RL outperforms FIFO baseline by 32% on avg JCT
 - RL outperforms SJF-BSBF (heuristic) by 18% on avg JCT
 - Strong improvement in tail metrics (P99)
@@ -2471,11 +2602,13 @@ GPU Utilization (%)
 ```
 
 **Definition**:
+
 ```
 GPU Util = (GPUs in use) / (Total GPUs) * 100%
 ```
 
 **Typical pattern**:
+
 - Early: Low utilization (jobs arriving, scheduling takes time)
 - Mid: High utilization (30-80% typical)
 - Late: Declining (last few jobs, GPUs freed)
@@ -2487,6 +2620,7 @@ Goodput = Total Samples Processed / Makespan
 ```
 
 **Example calculation**:
+
 - Job 1: 1000 iters × 100 samples/iter = 100K samples
 - Job 2: 500 iters × 150 samples/iter = 75K samples
 - Job 3: 800 iters × 80 samples/iter = 64K samples
@@ -2495,6 +2629,7 @@ Goodput = Total Samples Processed / Makespan
 - **Goodput = 239,000 / 400 = 597.5 samples/sec**
 
 **Comparison**:
+
 - FIFO goodput: 450 samples/sec
 - SJF-BSBF goodput: 520 samples/sec
 - RL goodput: 597.5 samples/sec (+32% vs FIFO)
@@ -2512,6 +2647,7 @@ Fragmentation = 1 - 1/16 = 0.94
 ```
 
 **Why it matters**:
+
 - High fragmentation → hard to schedule large jobs
 - Good policies minimize fragmentation
 - RL learns to consolidate job placement
@@ -2521,6 +2657,7 @@ Fragmentation = 1 - 1/16 = 0.94
 #### **Reward Curve Smoothness**
 
 **Smooth curve** ✅:
+
 ```
 Return (episode reward)
  -500|
@@ -2534,6 +2671,7 @@ Return (episode reward)
 ```
 
 **Oscillating curve** ❌:
+
 ```
 Return
  -500|  ● ● ●
@@ -2545,11 +2683,13 @@ Return
 ```
 
 **Why smooth is better**:
+
 - Indicates stable learning
 - Gradient updates moderate
 - Policy converging smoothly
 
 **Why oscillations occur**:
+
 - Learning rate too high
 - High variance in trajectories
 - Insufficient averaging
@@ -2557,6 +2697,7 @@ Return
 #### **Loss Convergence**
 
 **Well-behaved** ✅:
+
 ```
 Total Loss
   1.0|●
@@ -2567,6 +2708,7 @@ Total Loss
 ```
 
 **Divergence** ❌:
+
 ```
 Total Loss
   10|           ●
@@ -2577,6 +2719,7 @@ Total Loss
 ```
 
 **Causes of divergence**:
+
 - Learning rate too high (gradient explosion)
 - Insufficient gradient clipping
 - Bad reward scaling
@@ -2584,6 +2727,7 @@ Total Loss
 #### **Entropy Decay Pattern**
 
 **Healthy** ✅:
+
 ```
 Entropy
   2.0|●
@@ -2596,6 +2740,7 @@ Entropy
 ```
 
 **Too fast** ❌:
+
 ```
 Entropy
   2.0|●
@@ -2608,6 +2753,7 @@ Entropy
 ```
 
 **Too slow** ❌:
+
 ```
 Entropy
   2.0|●●●●●
@@ -2654,16 +2800,16 @@ policy.to(device)
 ```python
 def make_scheduling_decision(env, policy, device):
     """Given current environment, return scheduling action"""
-    
+
     # 1. Observe state
     obs = env.observe()
-    
+
     # 2. Build candidate actions
     candidates = build_candidates(obs, env.interference_model)
-    
+
     if not candidates:
         return None  # No feasible actions
-    
+
     # 3. Vectorize features
     features = candidate_feature_matrix(candidates)  # [num_cand, 24]
     features_t = torch.as_tensor(
@@ -2671,21 +2817,21 @@ def make_scheduling_decision(env, policy, device):
         dtype=torch.float32,
         device=device
     )
-    
+
     # 4. Forward pass
     with torch.no_grad():  # No gradients for inference
         action_idx, log_prob, value, entropy = policy.act(
             features_t,
             deterministic=True  # Greedy: argmax
         )
-    
+
     # 5. Extract action
     action_idx = int(action_idx.item())
     selected_candidate = candidates[action_idx]
-    
+
     # 6. Convert to environment action
     env_action = selected_candidate.to_env_action()
-    
+
     return env_action
 ```
 
@@ -2710,25 +2856,25 @@ At scale (e.g., 100 pending decisions):
 
 ```
 While cluster active:
-  
+
   1. EVENT: Job arrives or job completes
      └─> env.step() returns new obs
-  
+
   2. CHECK: Any pending jobs?
      └─> If no, done
-  
+
   3. BUILD: Generate feasible candidates
      └─> Solo actions, share actions, or wait
-  
+
   4. POLICY: Run inference to select action
      └─> Neural network predicts best action
-  
+
   5. EXECUTE: Apply selected action
      └─> Allocate job to GPUs
-  
+
   6. SIMULATE: Run environment
      └─> Time advances to next event
-  
+
   7. REPEAT: Loop to step 1
 ```
 
@@ -2807,11 +2953,13 @@ While cluster active:
 ```
 
 **Pros**:
+
 - Accurate simulation of decisions
 - Can pre-simulate and optimize
 - Safe testing before deployment
 
 **Cons**:
+
 - Simulator state must track reality
 - Handles only expected workloads
 - Diverges if reality differs
@@ -2849,11 +2997,13 @@ While cluster active:
 ```
 
 **Pros**:
+
 - Operates on real data
 - Handles unexpected events
 - Continuous improvement
 
 **Cons**:
+
 - High risk of errors
 - Needs careful validation
 - Real-time constraints strict
@@ -2866,7 +3016,7 @@ While cluster active:
 Per decision:
   Feature extraction: O(num_candidates)
   Network forward pass: O(num_candidates × 24 × 128 × 128)
-  
+
 Total: O(num_candidates × 20,000) FLOPS
 
 Typical: 5-10 candidates → 100K-200K FLOPS
@@ -2880,18 +3030,21 @@ Inference time: ~1-2 ms on modern GPU/CPU
 **Scaling strategies**:
 
 1. **Batch Inference**:
-```python
-# Instead of: one policy call per job
-for job in pending_jobs:
+   
+   ```python
+   # Instead of: one policy call per job
+   for job in pending_jobs:
     obs = env.observe()
     action = policy.act(job)
+   ```
 
 # Do: batch all decisions
+
 all_obs = [env.observe() for _ in pending_jobs]
 all_features = vectorize_all_obs(all_obs)  # [batch, num_cands, 24]
 all_actions = policy.act_batch(all_features)  # [batch] actions
-```
 
+```
 2. **Hierarchical Scheduling**:
 ```python
 # Level 1: Cluster-level scheduling (all nodes)
@@ -2900,28 +3053,31 @@ all_actions = policy.act_batch(all_features)  # [batch] actions
 ```
 
 3. **Candidate Pruning**:
-```python
-# Instead of: consider all candidates
-candidates = build_candidates(obs, interference_model)  # 50-100 candidates
+   
+   ```python
+   # Instead of: consider all candidates
+   candidates = build_candidates(obs, interference_model)  # 50-100 candidates
+   ```
 
 # Do: prune to top candidates
+
 pruned_candidates = prune_candidates(candidates, top_k=10)
 action = policy.act(pruned_candidates)
-```
 
+```
 #### **Memory Requirements**
-
 ```
+
 Model size:
   Network parameters: ~36,200
   Float32: 36,200 × 4 bytes = 144 KB
 
 Per-decision buffer:
   Candidate features: [num_cands, 24] × 4 = ~10 KB per decision
-  
-Total runtime: <1 MB
-```
 
+Total runtime: <1 MB
+
+```
 **Scalable to**:
 - Single GPU cluster: ✅ Easily
 - Multi-GPU cluster (1000s of GPUs): ✅ With batching
@@ -2938,7 +3094,7 @@ Total runtime: <1 MB
 ```python
 class CandidateActorCritic(nn.Module):
     """Actor-Critic network for GPU scheduling decisions."""
-    
+
     def __init__(self, feature_dim=24, hidden_dim=128):
         """Initialize network architecture."""
         self.encoder = nn.Sequential(
@@ -2949,29 +3105,29 @@ class CandidateActorCritic(nn.Module):
         )
         self.actor = nn.Linear(hidden_dim, 1)  # Logit per candidate
         self.critic = nn.Sequential(...)  # Value network
-    
+
     def forward(self, candidate_features):
         """
         Forward pass processing candidate actions.
-        
+
         Args:
             candidate_features: [num_candidates, 24] tensor
-        
+
         Returns:
             logits: [num_candidates] policy logits
             value: scalar state value
         """
         # Key design: Each candidate processed independently
         # Value is aggregated across all candidates (mean pooling)
-    
+
     def act(self, candidate_features, deterministic=False):
         """
         Select action and return policy info.
-        
+
         Args:
             candidate_features: [num_candidates, 24]
             deterministic: bool, if True use argmax else sample
-        
+
         Returns:
             action: integer [0, num_candidates)
             log_prob: log π(action|state)
@@ -2981,6 +3137,7 @@ class CandidateActorCritic(nn.Module):
 ```
 
 **Key Method Patterns**:
+
 - `forward()`: Always returns (logits, value)
 - `act()`: Samples from policy distribution
 - `evaluate_action()`: Computes probabilities for existing actions (for training)
@@ -2990,7 +3147,7 @@ class CandidateActorCritic(nn.Module):
 ```python
 class Environment:
     """Gym-style GPU cluster simulator."""
-    
+
     def __init__(self, num_servers=4, gpus_per_server=4, ...):
         self.timeline = Timeline()  # Event queue
         self.cluster = GPUCluster()  # State
@@ -2998,7 +3155,7 @@ class Environment:
         self.pending_jobs = []  # Unscheduled
         self.running_jobs = []  # Currently executing
         self.finished_jobs = []  # Complete
-    
+
     def observe(self):
         """Return current state as dict."""
         return {
@@ -3009,14 +3166,14 @@ class Environment:
             "cluster": self.cluster,
             "job_lookup": {job.job_id: job for job in self.jobs},
         }
-    
+
     def step(self, action=None):
         """
         Execute scheduling action and simulate forward.
-        
+
         Args:
             action: dict[job_id -> decision] or None for baseline
-        
+
         Returns:
             obs: new observation
             reward: accumulated reward (negative JCT)
@@ -3029,6 +3186,7 @@ class Environment:
 ```
 
 **Key Properties**:
+
 - Event-driven: Only advances to next event
 - Deterministic: Same action → same outcome
 - Markovian: Next state depends only on current state + action
@@ -3046,30 +3204,30 @@ def ppo_update(
 ):
     """
     Perform one PPO update step.
-    
+
     Implements clipped policy gradient objective with value regularization.
     """
     targets = compute_returns_advantages(steps, ...)
-    
+
     for epoch in range(train_epochs):
         # Re-evaluate all steps with current policy
         for step in steps:
             log_prob_new, value_new, entropy = policy.evaluate_action(...)
-        
+
         # PPO clipped loss
         ratio = exp(log_prob_new - log_prob_old)
         clipped_ratio = clamp(ratio, 1-clip, 1+clip)
         policy_loss = -min(ratio * adv, clipped_ratio * adv).mean()
-        
+
         # Value loss
         value_loss = MSE(value_new, returns)
-        
+
         # Entropy bonus
         entropy_bonus = -entropy_coef * entropy
-        
+
         # Combined loss
         total_loss = policy_loss + value_coef * value_loss + entropy_bonus
-        
+
         # Backprop and update
         optimizer.zero_grad()
         total_loss.backward()
@@ -3078,6 +3236,7 @@ def ppo_update(
 ```
 
 **Key Algorithm Properties**:
+
 - **Multiple epochs**: Reuses same trajectory 4 times
 - **Clipping**: Prevents ratio from exceeding [1-ε, 1+ε]
 - **Advantage scaling**: Normalizes advantages per trajectory
@@ -3090,19 +3249,19 @@ def ppo_update(
 def build_candidates(obs, interference_model):
     """
     Generate all feasible scheduling actions.
-    
+
     Algorithm:
     1. For each pending job:
        a. If free GPUs available: generate SOLO action
        b. For each running job: if co-scheduling beneficial: generate SHARE action
     2. If no actions: generate WAIT action
     3. Return list of CandidateActions with features
-    
+
     Time complexity: O(P × R) where P=pending jobs, R=running jobs
     Typical: 30 pending × 10 running = 300 candidates
     """
     candidates = []
-    
+
     for pending_job in obs["pending_jobs"]:
         # Check solo feasibility
         free_gpus = obs["cluster"].free_gpus
@@ -3116,7 +3275,7 @@ def build_candidates(obs, interference_model):
                     features=_features(obs, pending_job, None, [1,0,0], ...)
                 )
             )
-        
+
         # Check share feasibility
         for running_job in obs["running_jobs"]:
             # Algorithm 2: Determine if co-scheduling is beneficial
@@ -3130,7 +3289,7 @@ def build_candidates(obs, interference_model):
                         features=_features(obs, pending_job, running_job, [0,1,0], jct)
                     )
                 )
-    
+
     # Fallback: if no candidates, wait
     if not candidates:
         candidates.append(
@@ -3141,7 +3300,7 @@ def build_candidates(obs, interference_model):
                 features=_features(obs, None, None, [0,0,1], 0)
             )
         )
-    
+
     return candidates
 ```
 
@@ -3153,12 +3312,12 @@ def build_candidates(obs, interference_model):
 def compute_returns_advantages(steps, gamma=0.99, gae_lambda=0.95):
     """
     Compute advantages using GAE formulation.
-    
+
     Algorithm:
     1. Backward pass: compute λ-returns
     2. Advantage = λ-return - baseline (value function)
     3. Normalize advantages: zero-center, unit-scale
-    
+
     Mathematical:
     Â_t = δ_t + (γλ) δ_{t+1} + (γλ)^2 δ_{t+2} + ...
     where δ_t = r_t + γV(s_{t+1}) - V(s_t)
@@ -3167,30 +3326,31 @@ def compute_returns_advantages(steps, gamma=0.99, gae_lambda=0.95):
     advantages = np.zeros(len(steps))
     next_value = 0.0
     next_advantage = 0.0
-    
+
     for t in reversed(range(len(steps))):
         # TD error
         delta = (steps[t].reward + 
                  gamma * next_value * (1 - steps[t].done) - 
                  steps[t].value)
-        
+
         # GAE recursion
         advantages[t] = delta + gamma * gae_lambda * (1 - steps[t].done) * next_advantage
         returns[t] = advantages[t] + steps[t].value
-        
+
         next_value = steps[t].value
         next_advantage = advantages[t]
-    
+
     # Advantage normalization
     if len(advantages) > 1:
         mean_adv = advantages.mean()
         std_adv = advantages.std() + 1e-8
         advantages = (advantages - mean_adv) / std_adv
-    
+
     return {"returns": returns, "advantages": advantages}
 ```
 
 **Key Properties**:
+
 - Works backwards through trajectory
 - λ = 0.95: trades off variance (λ=1) and bias (λ=0)
 - Normalization: ensures advantages are zero-mean, unit-scale
@@ -3202,12 +3362,14 @@ def compute_returns_advantages(steps, gamma=0.99, gae_lambda=0.95):
 **Choice**: Discrete action space (index of candidate) vs Continuous
 
 **Rationale**:
+
 - Actions are inherently discrete (which candidate to select)
 - Candidates already pre-built (feasible set)
 - Categorical distribution more natural than continuous
 - Simplifies policy gradient computation
 
 **Alternative considered**: Continuous [0, 1] probability for each candidate
+
 - **Rejected because**: Violates feasibility (might select infeasible action)
 
 #### **Design Decision 2: Shared Encoder vs Separate Networks**
@@ -3226,6 +3388,7 @@ critic_encoder = ...
 ```
 
 **Rationale**:
+
 - ✅ Parameter efficiency (fewer parameters)
 - ✅ Faster training (less computation)
 - ✅ Better generalization (shared representations)
@@ -3236,6 +3399,7 @@ critic_encoder = ...
 **Choice**: `value = critic(encoded.mean(dim=0))`
 
 **Rationale**:
+
 - Value should represent state quality, independent of action choice
 - Mean pooling: aggregates information across all candidates
 - Single scalar output: matches single state value concept
@@ -3256,6 +3420,7 @@ actor = Linear(128, 1)  # No activation: raw logits
 ```
 
 **Rationale**:
+
 - Tanh: smooth gradients, output in [-1, 1]
 - No output activation: logits passed to Categorical distribution
 - ReLU considered: prone to dying ReLU problem
@@ -3270,12 +3435,14 @@ scaled_reward = raw_reward / 1000.0
 ```
 
 **Rationale**:
+
 - Raw rewards: -250 to -5000 (large magnitude)
 - Scaled rewards: -0.25 to -5 (manageable magnitude)
 - Value network learns to predict [-2, 0] targets
 - Prevents gradient overflow in backprop
 
 **Hyperparameter tuning**:
+
 - Too large (divide by 10000): rewards → 0, no learning signal
 - Too small (divide by 100): gradients too large, instability
 
@@ -3284,6 +3451,7 @@ scaled_reward = raw_reward / 1000.0
 #### **Bottleneck 1: Candidate Building**
 
 **Current Implementation** (gpu_rl/candidate_builder.py:102-172):
+
 ```python
 for job in pending_jobs:  # O(P)
     for running_job in running_jobs:  # O(R)
@@ -3292,10 +3460,12 @@ for job in pending_jobs:  # O(P)
 ```
 
 **Complexity**: O(P × R)
+
 - P=10 pending, R=20 running → 200 candidates
 - Feature computation: ~1 ms
 
 **Optimization 1: Candidate Pruning**
+
 ```python
 # Filter jobs by feasibility first
 viable_jobs = [j for j in pending if can_schedule(j)]
@@ -3310,6 +3480,7 @@ for job in viable_jobs[:5]:  # Top 5 by wait time
 #### **Bottleneck 2: Feature Extraction**
 
 **Current Implementation**:
+
 ```python
 for candidate in candidates:  # O(num_candidates)
     features = _features(obs, job, partner, ...)  # O(1) but many math ops
@@ -3339,12 +3510,14 @@ features = np.column_stack([wait_times, exec_times, ...])
 #### **Bottleneck 3: Network Forward Pass**
 
 **Current**:
+
 ```python
 features_t = torch.as_tensor(features, device=device)  # CPU-GPU transfer
 logits, value = policy.forward(features_t)
 ```
 
 **Optimization 1: Batch Processing**
+
 ```python
 # Current: one call per decision (50 pending jobs = 50 forward passes)
 for job in pending_jobs:
@@ -3382,6 +3555,7 @@ action = argmax(logits)
 #### **Bottleneck 4: Environment Simulation**
 
 **Current** (gpu_env/env.py:step):
+
 ```python
 while len(self.timeline) > 0:
     next_time, event = self.timeline.pop()  # O(log T) heap operation
@@ -3410,13 +3584,13 @@ def step_batch(self, action, batch_size=10):
 
 #### **Summary: Optimization Priority**
 
-| Bottleneck | Current Time | Optimized | Speedup | Difficulty |
-|------------|-------------|-----------|---------|-----------|
-| Candidate pruning | 10% | 5% | 2x | Easy |
-| Feature vectorization | 15% | 5% | 3x | Medium |
-| Network forward pass | 30% | 5% | 6x | Medium |
-| Event simulation | 40% | 35% | 1.1x | Hard |
-| **Total** | **100%** | **~15%** | **~7x** | - |
+| Bottleneck            | Current Time | Optimized | Speedup | Difficulty |
+| --------------------- | ------------ | --------- | ------- | ---------- |
+| Candidate pruning     | 10%          | 5%        | 2x      | Easy       |
+| Feature vectorization | 15%          | 5%        | 3x      | Medium     |
+| Network forward pass  | 30%          | 5%        | 6x      | Medium     |
+| Event simulation      | 40%          | 35%       | 1.1x    | Hard       |
+| **Total**             | **100%**     | **~15%**  | **~7x** | -          |
 
 **Recommended priority**: Network forward pass (biggest bottleneck, easy fix with batching)
 
@@ -3451,4 +3625,3 @@ This comprehensive guide has detailed every aspect of the GPU Cluster Scheduling
 5. **Ensemble Methods**: Combine RL policy with heuristic baselines for safer deployment
 
 The system demonstrates that reinforcement learning can effectively solve complex resource scheduling problems, achieving significant improvements over hand-crafted heuristics while remaining interpretable and deployable.
-

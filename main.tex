@@ -1,0 +1,513 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{frametitle continuation}{}
+
+\definecolor{navy}{HTML}{1A237E}
+\definecolor{skyblue}{HTML}{1565C0}
+\definecolor{iceblue}{HTML}{E3F2FD}
+\definecolor{midblue}{HTML}{BBDEFB}
+\definecolor{steelblue}{HTML}{42A5F5}
+\definecolor{orange}{HTML}{E65100}
+\definecolor{green}{HTML}{1B5E20}
+\definecolor{lightgreen}{HTML}{E8F5E9}
+\definecolor{lightgray}{HTML}{F5F5F5}
+\definecolor{darkgray}{HTML}{212121}
+\definecolor{medgray}{HTML}{616161}
+
+\setbeamercolor{frametitle}{bg=navy, fg=white}
+\setbeamercolor{title}{fg=navy}
+\setbeamercolor{subtitle}{fg=skyblue}
+\setbeamercolor{author}{fg=darkgray}
+\setbeamercolor{date}{fg=medgray}
+\setbeamercolor{normal text}{fg=darkgray, bg=white}
+\setbeamercolor{alerted text}{fg=orange}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{block title}{bg=midblue, fg=navy}
+\setbeamercolor{block body}{bg=iceblue, fg=darkgray}
+\setbeamercolor{block title alerted}{bg=orange!20, fg=orange}
+\setbeamercolor{block body alerted}{bg=orange!8, fg=darkgray}
+\setbeamercolor{block title example}{bg=lightgreen, fg=green}
+\setbeamercolor{block body example}{bg=lightgreen!50, fg=darkgray}
+\setbeamercolor{item}{fg=skyblue}
+\setbeamercolor{subitem}{fg=steelblue}
+\setbeamertemplate{itemize item}{\small\color{skyblue}$\bullet$}
+\setbeamertemplate{itemize subitem}{\small\color{steelblue}$-$}
+
+\setbeamertemplate{footline}{%
+  \leavevmode
+  \hbox{\begin{beamercolorbox}[wd=\paperwidth,ht=14pt,dp=2pt,leftskip=6pt,rightskip=6pt]{normal text}%
+    \color{medgray}\tiny\insertshorttitle\hfill\insertframenumber\,/\,\inserttotalframenumber
+  \end{beamercolorbox}}%
+}
+
+\setbeamertemplate{frametitle}{%
+  \vskip4pt
+  \begin{beamercolorbox}[wd=\paperwidth,ht=28pt,dp=6pt,leftskip=10pt]{frametitle}
+    \usebeamerfont{frametitle}\insertframetitle
+  \end{beamercolorbox}
+}
+
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{colortbl}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
+\usepackage{xcolor}
+\usepackage{array}
+
+\newcommand{\yes}{\textcolor{green}{$\checkmark$}}
+\newcommand{\no}{\textcolor{orange}{$\times$}}
+\newcommand{\pkg}[1]{\texttt{\textcolor{skyblue}{#1}}}
+\newcommand{\hl}[1]{\textbf{\textcolor{orange}{#1}}}
+
+\title{\textbf{GPU Cluster Scheduling with Reinforcement Learning}}
+\subtitle{Code-Aligned PPO Presentation}
+\date{May 2026}
+\author{}
+
+\begin{document}
+
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[navy] (current page.north west) rectangle
+    ([yshift=-0.52\paperheight]current page.north east);
+  \fill[skyblue] ([yshift=-0.52\paperheight]current page.north west)
+    rectangle ([yshift=-0.54\paperheight]current page.north east);
+  \fill[white] ([yshift=-0.54\paperheight]current page.north west)
+    rectangle (current page.south east);
+\end{tikzpicture}
+
+\vspace{0.9cm}
+{\color{white}\Large\textbf{GPU Cluster Scheduling}\\[0.2em]
+\normalsize with Reinforcement Learning}\\[0.5em]
+{\color{midblue}\small PPO policy over theorem-safe candidate actions}
+
+\vspace{1.5cm}
+{\color{medgray}\small May 2026}
+\end{frame}
+
+\section{Motivation}
+
+\begin{frame}{Why This Problem Matters}
+\begin{columns}[T]
+\column{0.54\textwidth}
+\begin{alertblock}{Scheduling Challenge}
+\begin{itemize}
+  \item Deep learning jobs compete for a small shared GPU cluster.
+  \item Free GPUs can be fragmented across nodes and become unusable for larger jobs.
+  \item Naive heuristics optimize one objective at a time and miss sharing opportunities.
+  \item Co-scheduling can help, but poor pairings increase interference and hurt JCT.
+\end{itemize}
+\end{alertblock}
+
+\begin{block}{Goal}
+Learn a scheduling policy that chooses \textbf{solo}, \textbf{share}, or \textbf{wait} actions to reduce average job completion time while respecting feasibility constraints.
+\end{block}
+
+\column{0.42\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.82]
+  \foreach \x in {0,1,2,3}{
+    \foreach \y in {0,1,2,3}{
+      \draw[fill=midblue!50, rounded corners=2pt, draw=skyblue]
+        (\x*1.05, \y*0.72) rectangle (\x*1.05+0.88, \y*0.72+0.55);
+    }
+  }
+  \foreach \x/\y in {0/3,1/3,2/3,3/3,0/2,1/2,3/2,0/1,2/1,3/1}{
+    \draw[fill=navy, rounded corners=2pt, draw=skyblue]
+      (\x*1.05, \y*0.72) rectangle (\x*1.05+0.88, \y*0.72+0.55);
+  }
+  \foreach \x/\y in {2/2,1/1,0/0,1/0,2/0,3/0}{
+    \draw[fill=orange!80, rounded corners=2pt, draw=orange!80!black]
+      (\x*1.05, \y*0.72) rectangle (\x*1.05+0.88, \y*0.72+0.55);
+  }
+  \node[font=\scriptsize, text=darkgray, align=center] at (2.0,-0.55)
+    {Fragmentation example:\\free GPUs exist, but placement is hard};
+\end{tikzpicture}
+\end{columns}
+\end{frame}
+
+\begin{frame}{What Is the Actual Approach in This Repo?}
+\begin{columns}[T]
+\column{0.50\textwidth}
+\begin{block}{Core Pipeline}
+\begin{itemize}
+  \item \pkg{gpu\_env/}: event-driven GPU scheduling simulator
+  \item \pkg{gpu\_rl/candidate\_builder.py}: generates only feasible actions
+  \item \pkg{gpu\_rl/policy.py}: actor-critic network scores candidate actions
+  \item \pkg{gpu\_rl/train.py}: PPO training loop with checkpoint selection
+\end{itemize}
+\end{block}
+
+\begin{exampleblock}{Important Alignment Fix}
+The current code defaults to the \hl{expanded configuration}: \textbf{54-d features}, \textbf{residual encoder}, and \textbf{expanded candidate views}. The old 24-d feature setup still exists only as a legacy ablation mode.
+\end{exampleblock}
+
+\column{0.46\textwidth}
+\begin{block}{Decision Types}
+\begin{enumerate}
+  \item \textbf{Solo}: place a pending job on free GPUs
+  \item \textbf{Share}: colocate with a running job when theorem-safe and memory-safe
+  \item \textbf{Wait}: emit only when no feasible placement exists
+\end{enumerate}
+\end{block}
+
+\begin{alertblock}{Constraint Handling}
+The policy never sees infeasible actions. Feasibility is enforced before policy scoring.
+\end{alertblock}
+\end{columns}
+\end{frame}
+
+\section{Formulation}
+
+\begin{frame}{MDP Formulation}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\begin{block}{Markov Decision Process}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Component} & \textbf{Definition} \\
+\midrule
+State $s_t$ & Cluster state + queue state + candidate features \\
+Action $a_t$ & Pick one feasible candidate action \\
+Reward $r_t$ & Negative JCT when a job completes \\
+Transition & Deterministic simulator step \\
+Objective & Minimise mean JCT over an episode \\
+\bottomrule
+\end{tabular}
+\end{block}
+
+\medskip
+\begin{block}{Reward Used in Code}
+\[
+r_t = -\mathrm{JCT}_{\mathrm{job}}, \qquad
+r_t^{\text{scaled}} = r_t / 1000.0
+\]
+Reward is sparse and fires on job completion, so harmful waiting and harmful sharing are penalized implicitly.
+\end{block}
+
+\column{0.44\textwidth}
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=skyblue, fill=iceblue, rounded corners=4pt,
+    minimum width=3.1cm, minimum height=0.7cm,
+    font=\small\bfseries, text=navy, align=center},
+  ar/.style={->, >=Stealth, thick, color=skyblue}
+]
+  \node[box] (s) at (0,3.0) {State $s_t$};
+  \node[box] (a) at (0,1.9) {Action $a_t$};
+  \node[box] (r) at (0,0.8) {Reward $r_t$};
+  \node[box] (n) at (0,-0.3) {Next state $s_{t+1}$};
+  \draw[ar] (s) -- (a);
+  \draw[ar] (a) -- (r);
+  \draw[ar] (r) -- (n);
+  \draw[ar] (n.east) .. controls +(1.5,0) and +(1.5,0) .. (s.east);
+\end{tikzpicture}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Workload and Environment}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Item} & \textbf{Setting in repo / report} \\
+\midrule
+Cluster & 4 servers, 4 GPUs per server (16 total GPUs) \\
+Jobs per episode & 30 during PPO training and evaluation \\
+Arrival modes & Immediate arrivals or Poisson arrivals with mean inter-arrival 71 s \\
+Models & BERT, DeepSpeech2, ImageNet, YOLOv3, CIFAR-10, NCF, plus optional NeuMF support in code \\
+Trace support & Synthetic workload by default, optional Philly-style CSV trace loading \\
+Baselines & FIFO, SJF, SJF-BSBF \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.5em}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{block}{Why These Workloads?}
+\begin{itemize}
+  \item Mixes compute-heavy and memory-heavy training jobs.
+  \item Forces the scheduler to reason about both placement and interference.
+  \item Keeps the environment controlled enough for repeatable RL experiments.
+\end{itemize}
+\end{block}
+
+\column{0.48\textwidth}
+\begin{block}{Assumptions}
+\begin{itemize}
+  \item Job characteristics are known on arrival.
+  \item No preemption or migration after placement.
+  \item Sharing must satisfy theorem-based benefit and memory feasibility.
+\end{itemize}
+\end{block}
+\end{columns}
+\end{frame}
+
+\section{Architecture}
+
+\begin{frame}{System Architecture}
+\centering
+\begin{tikzpicture}[
+  top/.style={draw=skyblue, fill=navy, rounded corners=4pt,
+    text width=9.0cm, minimum height=0.8cm,
+    align=center, font=\small\bfseries, text=white},
+  mid/.style={draw=skyblue, fill=iceblue, rounded corners=4pt,
+    text width=2.7cm, minimum height=0.8cm,
+    align=center, font=\small\bfseries, text=navy},
+  env/.style={draw=navy, fill=midblue, rounded corners=6pt,
+    text width=10.8cm, minimum height=1.0cm,
+    align=center, font=\small\bfseries, text=navy},
+  ar/.style={->, >=Stealth, thick, color=navy}
+]
+  \node[top] (runner) at (5.5,4.1) {Training / Evaluation Driver};
+  \node[mid] (builder) at (1.8,2.5) {Candidate Builder};
+  \node[mid] (policy) at (5.5,2.5) {PPO Policy};
+  \node[mid] (base) at (9.2,2.5) {Baselines};
+  \node[env] (sim) at (5.5,1.0) {GPU Simulator: cluster state, job lifecycle, interference, queue dynamics};
+
+  \draw[ar] (runner) -- (builder);
+  \draw[ar] (runner) -- (policy);
+  \draw[ar] (runner) -- (base);
+  \draw[ar] (builder) -- (policy);
+  \draw[ar] (policy) -- node[right, font=\scriptsize] {selected action} (sim);
+  \draw[ar] (base) -- (sim);
+  \draw[ar] (sim.west) .. controls +( -2.3,0) and +(0,-0.8) .. node[left, font=\scriptsize] {observation} (builder.south);
+\end{tikzpicture}
+
+\vspace{0.6em}
+\begin{block}{Implementation Mapping}
+\pkg{gpu\_env/env.py}, \pkg{gpu\_env/cluster.py}, \pkg{gpu\_env/theorem1.py}, \pkg{gpu\_rl/candidate\_builder.py}, \pkg{gpu\_rl/policy.py}, \pkg{gpu\_rl/ppo.py}
+\end{block}
+\end{frame}
+
+\begin{frame}{Feature Representation and Policy Network}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\begin{block}{Expanded Feature Mode: 54 Dimensions}
+\begin{itemize}
+  \item 6 global cluster features
+  \item 8 queue statistics
+  \item 6 cluster-shape features
+  \item 10 primary-job features
+  \item 10 partner-job features
+  \item 3 action flags
+  \item 4 candidate-view flags
+  \item 1 theorem JCT estimate
+  \item 2 placement features
+\end{itemize}
+\end{block}
+
+\begin{exampleblock}{Legacy Compatibility}
+The repo still supports a \textbf{legacy24} feature mode for ablation and backward compatibility, but it is not the default path anymore.
+\end{exampleblock}
+
+\column{0.44\textwidth}
+\begin{block}{Current Policy Network}
+\begin{itemize}
+  \item LayerNorm + linear input projection
+  \item 4 residual blocks with GELU activations
+  \item Actor head scores each candidate independently
+  \item Critic pools mean and max encoded features into a state value
+\end{itemize}
+\end{block}
+
+\begin{alertblock}{Why This Matters}
+Older slides described a simple 24-d, 2-layer Tanh network. That no longer matches the default model in \pkg{gpu\_rl/policy.py}.
+\end{alertblock}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Candidate Builder Logic}
+\begin{columns}[T]
+\column{0.54\textwidth}
+\begin{block}{How \pkg{build\_candidates()} Works}
+\begin{enumerate}
+  \item Rank pending jobs under one or more queue views.
+  \item Add a \textbf{solo} candidate when enough free GPUs exist.
+  \item For each eligible running partner, call \pkg{algorithm2()}.
+  \item Add a \textbf{share} candidate only if the theorem says sharing helps and memory fits.
+  \item Add \textbf{wait} only when no placement candidate exists.
+  \item Deduplicate candidates before policy scoring.
+\end{enumerate}
+\end{block}
+
+\column{0.42\textwidth}
+\begin{block}{Key Safety Property}
+\begin{itemize}
+  \item The action space is already filtered.
+  \item Sharing is checked against theorem-based benefit.
+  \item Shared-memory feasibility is checked explicitly.
+  \item Unit tests validate candidate feasibility.
+\end{itemize}
+\end{block}
+
+\begin{exampleblock}{Result}
+RL explores only among valid scheduling decisions, which makes training more stable and easier to debug than raw placement RL.
+\end{exampleblock}
+\end{columns}
+\end{frame}
+
+\section{Training and Results}
+
+\begin{frame}{Training Setup}
+\begin{columns}[T]
+\column{0.50\textwidth}
+\begin{block}{PPO Hyperparameters}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\
+\midrule
+Episodes & 200 \\
+Learning rate & 3e-4 \\
+Discount factor $\gamma$ & 0.99 \\
+GAE $\lambda$ & 0.95 \\
+PPO train epochs & 4 \\
+Clip ratio $\varepsilon$ & 0.2 \\
+Value coefficient & 0.5 \\
+Entropy coefficient & 0.01 \\
+Reward scaling & divide by 1000 \\
+\bottomrule
+\end{tabular}
+\end{block}
+
+\column{0.46\textwidth}
+\begin{block}{Training Loop}
+\begin{enumerate}
+  \item Generate a workload instance
+  \item Roll out current policy
+  \item Compute GAE advantages
+  \item Run PPO updates
+  \item Evaluate every 10 episodes
+  \item Save best and latest checkpoints
+\end{enumerate}
+\end{block}
+
+\begin{alertblock}{Evaluation Hygiene}
+Best checkpoint selection uses fixed validation seeds 10001--10003. The holdout comparison script excludes training and validation seeds.
+\end{alertblock}
+\end{columns}
+\end{frame}
+
+\begin{frame}{What the Reported Results Actually Show}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+\textbf{Arrival Mode} & \textbf{Heuristic Result} & \textbf{PPO Result} \\
+\midrule
+Immediate arrivals &
+SJF-BSBF is the strongest baseline on average JCT and makespan. &
+PPO improves over FIFO and SJF, but does \textbf{not} beat SJF-BSBF on average JCT. \\
+Poisson arrivals &
+SJF-BSBF remains strongest on makespan. &
+PPO slightly outperforms SJF-BSBF on \textbf{average JCT}, but not on makespan. \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.5em}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{block}{Immediate Arrivals (500 jobs, 3 seeds)}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Policy} & \textbf{Avg JCT} & \textbf{Makespan} \\
+\midrule
+SJF-BSBF & 29184.25 & 70846.17 \\
+PPO & 31421.68 & 88512.98 \\
+\bottomrule
+\end{tabular}
+\end{block}
+
+\column{0.48\textwidth}
+\begin{block}{Poisson Arrivals (500 jobs, 3 seeds)}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Policy} & \textbf{Avg JCT} & \textbf{Makespan} \\
+\midrule
+SJF-BSBF & 13132.14 & 71222.32 \\
+PPO & 12834.83 & 82659.16 \\
+\bottomrule
+\end{tabular}
+\end{block}
+\end{columns}
+
+\vspace{0.3em}
+\begin{alertblock}{Interpretation}
+The repo supports a credible RL testbed, but the honest conclusion is \textbf{mixed performance}, not blanket dominance over heuristics.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Verification Notes}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\begin{block}{Checked Against Code}
+\begin{itemize}
+  \item Feature dimension default is \textbf{54}, not 24.
+  \item Default architecture is \textbf{residual}, not legacy Tanh.
+  \item Wait is emitted only when no feasible placement exists.
+  \item Training uses 200 episodes and evaluates periodically for checkpointing.
+  \item Tests verify candidate feasibility and rollout completion.
+\end{itemize}
+\end{block}
+
+\column{0.44\textwidth}
+\begin{block}{Files Used for Verification}
+\begin{itemize}
+  \item \pkg{gpu\_rl/\_\_init\_\_.py}
+  \item \pkg{gpu\_rl/policy.py}
+  \item \pkg{gpu\_rl/candidate\_builder.py}
+  \item \pkg{gpu\_rl/train.py}
+  \item \pkg{gpu\_rl/evaluate.py}
+  \item \pkg{report.tex}
+\end{itemize}
+\end{block}
+
+\begin{exampleblock}{What Was Fixed}
+Removed stale claims, aligned terminology with the implemented system, and simplified the deck so the narrative matches the actual approach in this repository.
+\end{exampleblock}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Conclusion}
+\begin{columns}[T]
+\column{0.50\textwidth}
+\begin{block}{Main Takeaways}
+\begin{itemize}
+  \item The project implements a theorem-safe PPO scheduler for GPU job placement and sharing.
+  \item The current codebase has evolved beyond the old 24-d slide story.
+  \item RL is promising here, but the strongest heuristic remains competitive.
+\end{itemize}
+\end{block}
+
+\column{0.46\textwidth}
+\begin{alertblock}{Honest Final Message}
+This work is best presented as a \textbf{well-structured RL scheduling framework with mixed empirical results}, not as a solved state-of-the-art scheduler.
+\end{alertblock}
+\end{columns}
+\end{frame}
+
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[navy] (current page.north west) rectangle
+    ([yshift=-0.52\paperheight]current page.north east);
+  \fill[skyblue] ([yshift=-0.52\paperheight]current page.north west)
+    rectangle ([yshift=-0.54\paperheight]current page.north east);
+  \fill[white] ([yshift=-0.54\paperheight]current page.north west)
+    rectangle (current page.south east);
+\end{tikzpicture}
+
+\vspace{0.9cm}
+{\color{white}\Huge\textbf{Thank You}}\\[0.4em]
+{\color{steelblue}\normalsize GPU Cluster Scheduling with Reinforcement Learning}\\[0.3em]
+{\color{midblue}\small PPO $\cdot$ Feasible candidates $\cdot$ Sharing-aware scheduling}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,102 @@
+\relax 
+\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {II}Literature Study}{1}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-A}}Foundational Scheduling Algorithms}{1}{}\protected@file@percent }
+\citation{decima2019}
+\citation{pollux2021}
+\citation{fgd2023}
+\citation{gavel2020}
+\citation{themis2020}
+\citation{mlaas2022}
+\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Foundational Scheduling Algorithms}}{2}{}\protected@file@percent }
+\newlabel{tab:foundational}{{I}{2}{}{table.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-B}}RL-based Scheduling in the Literature}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-C}}Key Insights from Literature}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {III}Approach~1: Interference-Aware PPO for Fragmentation Mitigation}{2}{}\protected@file@percent }
+\newlabel{sec:approach1}{{III}{2}{}{section.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-A}}Dataset and Environment}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-B}}Architecture Diagram}{2}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Approach~1: Architecture of the synthetic GPU scheduling simulator.}}{2}{}\protected@file@percent }
+\newlabel{fig:arch1}{{1}{2}{}{figure.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-C}}Algorithm and Action Space}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-D}}Reward Design and Justification}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-E}}PPO Algorithm Details}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-E}1}PPO Loss Function}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-E}2}Generalized Advantage Estimation (GAE)}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-E}3}Training Procedure}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-F}}Assumptions}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-G}}Interference Model}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-H}}Benchmarks and Results}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-H}1}Main Results Summary}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-H}2}Detailed Performance Comparison}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-H}3}JCT Distribution Analysis}{3}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Approach~1: Detailed Performance Comparison (5 Trials, 8 GPUs)}}{4}{}\protected@file@percent }
+\newlabel{tab:approach1_detailed}{{II}{4}{}{table.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces JCT Distribution Comparison Across Scheduling Algorithms}}{4}{}\protected@file@percent }
+\newlabel{fig:jct_boxplot}{{2}{4}{}{figure.2}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-H}4}Comprehensive Benchmark Results}{4}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Comprehensive Benchmark Results: Pollux vs FIFO (5 Trials, 8 GPUs)}}{4}{}\protected@file@percent }
+\newlabel{tab:comprehensive_benchmark}{{III}{4}{}{table.3}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-H}5}Convergence Analysis}{4}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces PPO Training Convergence: Average JCT vs Episode}}{4}{}\protected@file@percent }
+\newlabel{fig:training_convergence}{{3}{4}{}{figure.3}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-H}6}Goodput Comparison}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-H}7}RL Training Improvement Analysis}{4}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Cluster Goodput Comparison}}{4}{}\protected@file@percent }
+\newlabel{fig:goodput_comparison}{{4}{4}{}{figure.4}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {IV}{\ignorespaces RL Training Improvement: Original vs PPO vs Greedy (3 Trials)}}{4}{}\protected@file@percent }
+\newlabel{tab:rl_improvement}{{IV}{4}{}{table.4}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {IV}Approach~2: GHRL — Hybrid PPO with LSTM and Guardrail}{4}{}\protected@file@percent }
+\newlabel{sec:approach2}{{IV}{4}{}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-A}}Dataset}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-B}}Architecture Diagram}{4}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces GHRL hybrid architecture. PPO tunes the LAS scheduler; an LSTM provides forecasts; a guardrail enforces SLO adherence.}}{4}{}\protected@file@percent }
+\newlabel{fig:arch2}{{5}{4}{}{figure.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-C}}Algorithm}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-D}}Reward and Justification}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-E}}Assumptions}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-F}}Results and Caveats}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {V}Approach~3: Constrained PPO with Action Masking and Attention}{5}{}\protected@file@percent }
+\newlabel{sec:approach3}{{V}{5}{}{section.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-A}}Dataset and Environment}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-B}}Architecture Diagram}{5}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Approach~3: Maskable PPO with attention encoder and additive reward.}}{5}{}\protected@file@percent }
+\newlabel{fig:arch3}{{6}{5}{}{figure.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-C}}MDP Formulation}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {V-C}1}State Space}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {V-C}2}Action Space}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {V-C}3}Reward Function}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {V-C}4}Policy Network}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-D}}Training Details}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-E}}Evaluation and Results}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {VI}Comparative Analysis}{6}{}\protected@file@percent }
+\newlabel{sec:comparison}{{VI}{6}{}{section.6}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {V}{\ignorespaces Comparison of the three RL scheduling frameworks.}}{6}{}\protected@file@percent }
+\newlabel{tab:compare}{{V}{6}{}{table.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-A}}Common Threads and Insights}{7}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-B}}RL Methods Comparison: PPO vs Actor-Critic vs Original}{7}{}\protected@file@percent }
+\newlabel{sec:rl_methods_comparison}{{\mbox  {VI-B}}{7}{}{subsection.6.2}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {VI}{\ignorespaces Comparison of RL Training Methods (30 Episodes)}}{7}{}\protected@file@percent }
+\newlabel{tab:rl_methods_compare}{{VI}{7}{}{table.6}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {VI-B}1}Key Findings from RL Method Comparison}{7}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {VI-B}2}Reward Function Evolution}{7}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {VI-B}3}Three-Approach Performance Summary}{7}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Comparative Performance Scores Across Three RL Frameworks}}{7}{}\protected@file@percent }
+\newlabel{fig:three_approach_comparison}{{7}{7}{}{figure.7}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {VII}Discussion}{7}{}\protected@file@percent }
+\newlabel{sec:discussion}{{VII}{7}{}{section.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-A}}Strengths Across the Paradigms}{7}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-B}}Limitations and Open Problems}{7}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-C}}Recommendations}{7}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {VIII}Conclusion}{7}{}\protected@file@percent }
+\newlabel{sec:conclusion}{{VIII}{7}{}{section.8}{}}
+\bibcite{decima2019}{1}
+\bibcite{pollux2021}{2}
+\bibcite{fgd2023}{3}
+\bibcite{gavel2020}{4}
+\bibcite{themis2020}{5}
+\bibcite{mlaas2022}{6}
+\bibcite{optimus2018}{7}
+\bibcite{schulman2017}{8}
+\@writefile{toc}{\contentsline {section}{References}{8}{}\protected@file@percent }
+\gdef \@abspage@last{8}
