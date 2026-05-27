@@ -5,9 +5,16 @@ import random
 from dataclasses import dataclass
 from typing import Dict, List, Optional
 
+import sys
+from pathlib import Path
+
 import numpy as np
 import torch
 import torch.nn.functional as F
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from fifo import build_exact_workload, fifo_schedule, run_workload, sjf_schedule_no_sharing
 from gpu_env import Environment, PaperMeasuredInterference, schedule as sjf_bsbf_schedule
@@ -153,12 +160,12 @@ def ppo_update(
     optimizer: torch.optim.Optimizer,
     steps: List[RolloutStep],
     clip_ratio: float = 0.2,
-    value_coef: float = 0.5,
-    entropy_coef: float = 0.01,
-    train_epochs: int = 4,
+    value_coef: float = 0.25,
+    entropy_coef: float = 0.02,
+    train_epochs: int = 10,
     gamma: float = 0.99,
     gae_lambda: float = 0.95,
-    max_grad_norm: float = 0.5,
+    max_grad_norm: float = 1.0,
     device: Optional[torch.device] = None,
 ) -> Dict[str, float]:
     if not steps:

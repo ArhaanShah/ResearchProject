@@ -205,10 +205,9 @@ def _rank_pending_jobs(pending_jobs: List[DDLJob], now: float, view: str) -> Lis
 def _dedupe_key(candidate: CandidateAction):
     decision = candidate.decision
     if isinstance(decision, SoloDecision):
-        return (candidate.view, candidate.kind, candidate.job_id, tuple(decision.gpu_ids))
+        return (candidate.kind, candidate.job_id, tuple(decision.gpu_ids))
     if isinstance(decision, ShareDecision):
         return (
-            candidate.view,
             candidate.kind,
             candidate.job_id,
             tuple(decision.gpu_ids),
@@ -216,7 +215,19 @@ def _dedupe_key(candidate: CandidateAction):
             decision.batch_size,
             decision.partner_batch_size,
         )
-    return (candidate.view, candidate.kind, candidate.job_id)
+    return (candidate.kind, candidate.job_id)
+
+
+def _merge_duplicate_candidate(existing: CandidateAction, duplicate: CandidateAction) -> None:
+    if existing.features.shape == duplicate.features.shape == (FEATURE_DIM,):
+        view_start = 47
+        view_end = 51
+        existing.features[view_start:view_end] = np.maximum(
+            existing.features[view_start:view_end],
+            duplicate.features[view_start:view_end],
+        )
+    if duplicate.view not in existing.view.split("+"):
+        existing.view = f"{existing.view}+{duplicate.view}"
 
 
 def build_candidates(
@@ -316,7 +327,11 @@ def build_candidates(
         )
     unique: Dict[object, CandidateAction] = {}
     for candidate in candidates:
-        unique.setdefault(_dedupe_key(candidate), candidate)
+        key = _dedupe_key(candidate)
+        if key in unique:
+            _merge_duplicate_candidate(unique[key], candidate)
+        else:
+            unique[key] = candidate
     return list(unique.values())
 
 
