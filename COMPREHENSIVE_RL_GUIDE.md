@@ -216,6 +216,17 @@ ResearchProject/
 
 ---
 
+### 1.4 Scheduler Comparison Table
+
+| Scheduler | Scheduling Strategy | GPU Het. | App-Agn. | Offline Prof. free | Dyn. Policy | Preempt. | Elastic |
+|---|---|---|---|---|---|---|---|
+| QSSF | Historic data | ✓ | ✓ | x | x | x | x |
+| Pollux | Pollux | x | x | x | ✓ | x | ✓ |
+| RLTune | RL + MILP | ✓ | ✓ | ✓ | ✓ | x | x |
+| SJF-BSBF | SJF-BSBF heuristic | x | x | ✓ | ✓ | x | x |
+| RL-BSBF (Ours) | RL | x | x | ✓ | ✓ | x | x |
+
+
 ## 2. Reinforcement Learning Pipeline
 
 ### 2.1 Environment Definition
