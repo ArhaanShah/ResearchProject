@@ -24,6 +24,11 @@ class ShareDecision:
     start_time: float = 0.0
 
 
+@dataclass
+class PreemptDecision:
+    job_id: int
+
+
 def _pick_consolidated(free_gpus: List[GPU], num_gpus: int) -> List[GPU]:
     ordered = sorted(free_gpus, key=lambda gpu: (gpu.node_id, gpu.gpu_id))
     return ordered[:num_gpus]
