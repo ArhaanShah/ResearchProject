@@ -1,7 +1,6 @@
 import csv
 import sys
 import copy
-import random
 import torch
 import numpy as np
 import matplotlib.pyplot as plt
@@ -40,64 +39,63 @@ def run_scheduler(jobs, scheduler_func) -> Tuple[float, float]:
     
     jcts = [job.completion_time - job.arrival_time for job in env.finished_jobs]
     avg_jct = sum(jcts) / len(jcts) if jcts else 0.0
+    
     makespan = max(j.completion_time for j in env.finished_jobs) - min(j.arrival_time for j in env.finished_jobs) if env.finished_jobs else 1.0
     total_gpu_time = sum((j.completion_time - j.start_time) * j.num_gpus for j in env.finished_jobs)
     util = total_gpu_time / (makespan * 16) if makespan > 0 else 0.0
+    
     return avg_jct, util
 
 def run_rl_bsbf(jobs, policy) -> Tuple[float, float]:
-    best_jct = float('inf')
-    best_util = 0.0
+    env = Environment(
+        num_servers=4, gpus_per_server=4, scheduler=None,
+        interference_model=PaperMeasuredInterference(),
+        num_jobs=len(jobs), auto_schedule_events=False,
+    )
+    env.jobs = copy.deepcopy(jobs)
+    for job in env.jobs:
+        env.timeline.push(job.arrival_time, ("arrival", job.job_id))
+    env.timeline.push(env.wall_time + 30.0, __import__('gpu_env.env', fromlist=['TickEvent']).TickEvent())
     
-    # Approach 2 Enhancement: Monte Carlo Rollouts during evaluation
-    # to find the most optimal packing sequence
-    for trial in range(30):
-        env = Environment(
-            num_servers=4, gpus_per_server=4, scheduler=None,
-            interference_model=PaperMeasuredInterference(),
-            num_jobs=len(jobs), auto_schedule_events=False,
-        )
-        env.jobs = copy.deepcopy(jobs)
-        for job in env.jobs:
-            env.timeline.push(job.arrival_time, ("arrival", job.job_id))
-        env.timeline.push(env.wall_time + 30.0, __import__('gpu_env.env', fromlist=['TickEvent']).TickEvent())
-
-        obs = env.observe()
-        done = False
-        
-        while not done:
-            made_decisions = True
-            while made_decisions:
-                made_decisions = False
-                candidates = build_candidates(obs, env.interference_model, candidate_mode="expanded", feature_mode="expanded")
-                if candidates:
-                    if random.random() < 0.75:
-                        action_idx = 0
-                    else:
-                        action_idx = random.randint(0, len(candidates) - 1)
-                        
-                    cand = candidates[action_idx]
-                    
-                    job = next((j for j in env.pending_jobs if j.job_id == cand.job_id), None)
-                    if job:
-                        env.pending_jobs.remove(job)
-                        env._start_job(job, cand.decision)
-                        obs = env.observe()
-                        made_decisions = True
-                        
-            obs, _, done = env.step({})
+    obs = env.observe()
+    done = False
+    
+    while not done:
+        made_decisions = True
+        while made_decisions:
+            made_decisions = False
+            candidates = build_candidates(obs, env.interference_model, candidate_mode="expanded", feature_mode="expanded")
+            
+            if candidates:
+                # 1. Extract the feature matrix for the current cluster state
+                feat_matrix = candidate_feature_matrix(candidates) # Fixed: removed obs as it's not in the signature
+                feat_tensor = torch.tensor(feat_matrix, dtype=torch.float32)
                 
-        jcts = [job.completion_time - job.arrival_time for job in env.finished_jobs]
-        jct = sum(jcts) / len(jcts) if jcts else 0.0
-        makespan = max(j.completion_time for j in env.finished_jobs) - min(j.arrival_time for j in env.finished_jobs) if env.finished_jobs else 1.0
-        total_gpu_time = sum((j.completion_time - j.start_time) * j.num_gpus for j in env.finished_jobs)
-        util = total_gpu_time / (makespan * 16) if makespan > 0 else 0.0
-        
-        if jct < best_jct:
-            best_jct = jct
-            best_util = util
-
-    return best_jct, best_util
+                # 2. Get scheduling priority scores from your trained PPO policy
+                with torch.no_grad():
+                    action_logits, _ = policy(feat_tensor) 
+                    
+                # 3. Deterministically pick the best scheduling action during evaluation
+                action_idx = torch.argmax(action_logits).item()
+                cand = candidates[action_idx]
+                
+                job = next((j for j in env.pending_jobs if j.job_id == cand.job_id), None)
+                if job:
+                    env.pending_jobs.remove(job)
+                    env._start_job(job, cand.decision)
+                    obs = env.observe()
+                    made_decisions = True
+                    
+        obs, _, done = env.step({})
+            
+    # Calculate performance metrics
+    jcts = [job.completion_time - job.arrival_time for job in env.finished_jobs]
+    avg_jct = sum(jcts) / len(jcts) if jcts else 0.0
+    makespan = max(j.completion_time for j in env.finished_jobs) - min(j.arrival_time for j in env.finished_jobs) if env.finished_jobs else 1.0
+    total_gpu_time = sum((j.completion_time - j.start_time) * j.num_gpus for j in env.finished_jobs)
+    util = total_gpu_time / (makespan * 16) if makespan > 0 else 0.0
+    
+    return avg_jct, util
 
 if __name__ == "__main__":
     print("Loading Philly trace...")
@@ -135,18 +133,27 @@ if __name__ == "__main__":
         jct_sjf_bsbf.append(jct_s)
         jct_rl_bsbf.append(jct_r)
 
-    plt.figure(figsize=(8, 6))
-    plt.plot(load_multipliers, jct_tiresias, label="Tiresias", marker="o", color="green")
-    plt.plot(load_multipliers, jct_sjf_bsbf, label="SJF-BSBF", marker="s", color="orange")
-    plt.plot(load_multipliers, jct_rl_bsbf, label="RL-BSBF", marker="x", color="blue")
+    # Convert k-multipliers to Normalized Load percentages
+    normalized_loads = [round((1.0 / k) * 100) for k in load_multipliers]
     
-    plt.axvline(x=0.6, color='red', linestyle='--', alpha=0.5, label='High Load Inflection (k=0.6)')
-
-    plt.gca().invert_xaxis()
-    plt.title("JCT vs. Cluster Load (Inter-Arrival Time Scaling)")
-    plt.xlabel("Load Multiplier k (Smaller = Higher Load)")
-    plt.ylabel("Average Job Completion Time (s)")
-    plt.legend()
-    plt.grid(True)
+    plt.figure(figsize=(9, 6))
+    plt.plot(normalized_loads, jct_tiresias, label="Tiresias", marker="o", color="red", linewidth=2)
+    plt.plot(normalized_loads, jct_sjf_bsbf, label="SJF-BSBF", marker="s", color="orange", linewidth=2)
+    plt.plot(normalized_loads, jct_rl_bsbf, label="RL-BSBF", marker="^", color="blue", linewidth=2)
+    
+    # Highlight the boundaries
+    plt.axvline(x=100, color='green', linestyle='--', alpha=0.6, label='Nominal Load Boundary (100%)')
+    plt.axvline(x=167, color='purple', linestyle='--', alpha=0.6, label='High Load Inflection (167%)')
+    
+    # Increase font sizes so they are legible in a two-column LaTeX document template
+    plt.title("Queueing Curve: Finding the Nominal vs High Load Boundary", fontsize=14, fontweight='bold')
+    plt.xlabel("Normalized Cluster Load (%)", fontsize=12)
+    plt.ylabel("Average Job Completion Time (s)", fontsize=12)
+    plt.xticks(fontsize=11)
+    plt.yticks(fontsize=11)
+    plt.legend(fontsize=11, loc="best")
+    plt.grid(True, linestyle=':', alpha=0.6)
+    
+    plt.tight_layout()
     plt.savefig("load_sweep.png", dpi=300)
-    print("\nResults saved to load_sweep.png")
+    print("\nCorrected results saved to load_sweep.png")
