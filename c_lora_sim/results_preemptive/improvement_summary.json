@@ -1,0 +1,44 @@
+{
+  "underloaded": {
+    "rl": 42501.05466812517,
+    "oracle": 42031.34087764995,
+    "load_adaptive": 42501.05466812517,
+    "pct_vs_oracle": -1.1175322525220521,
+    "pct_vs_load_adaptive": 0.0
+  },
+  "light": {
+    "rl": 46092.544434251635,
+    "oracle": 46404.43589801464,
+    "load_adaptive": 46075.67264700366,
+    "pct_vs_oracle": 0.6721156237056028,
+    "pct_vs_load_adaptive": -0.03661756037124892
+  },
+  "critical": {
+    "rl": 48982.29948763401,
+    "oracle": 49147.18659168258,
+    "load_adaptive": 48949.20997624882,
+    "pct_vs_oracle": 0.3354965268275864,
+    "pct_vs_load_adaptive": -0.06759968424667778
+  },
+  "critical_bursty": {
+    "rl": 42032.206281918785,
+    "oracle": 42002.6797483072,
+    "load_adaptive": 41907.97403243605,
+    "pct_vs_oracle": -0.0702967853206424,
+    "pct_vs_load_adaptive": -0.2964405995541205
+  },
+  "overloaded": {
+    "rl": 57035.75538614993,
+    "oracle": 57192.36040913791,
+    "load_adaptive": 59223.26076947714,
+    "pct_vs_oracle": 0.2738215766365799,
+    "pct_vs_load_adaptive": 3.6936591381584662
+  },
+  "overloaded_bursty": {
+    "rl": 44002.25554704758,
+    "oracle": 44317.10660335447,
+    "load_adaptive": 43900.30676526645,
+    "pct_vs_oracle": 0.7104503891124072,
+    "pct_vs_load_adaptive": -0.23222794848848852
+  }
+}

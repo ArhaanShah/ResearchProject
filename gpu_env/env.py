@@ -7,16 +7,19 @@ from typing import Callable, Dict, List, Optional, Tuple
 from gpu_env.cluster import GPUCluster
 from gpu_env.interference_model import InterferenceModel, PaperMeasuredInterference
 from gpu_env.job import DDLJob
-from gpu_env.sjf_bsbf import ShareDecision, SoloDecision, schedule
+from gpu_env.sjf_bsbf import ShareDecision, SoloDecision, PreemptDecision, schedule
 from gpu_env.trace_loader import load_philly_trace
 from spark_env.timeline import Timeline
-
 
 @dataclass
 class CompletionEvent:
     job_id: int
     version: int
     kind: str = "job_complete"
+
+@dataclass
+class TickEvent:
+    kind: str = "tick"
 
 
 class Environment:
@@ -31,6 +34,7 @@ class Environment:
         scheduler: Optional[Callable] = None,
         interference_model: Optional[InterferenceModel] = None,
         auto_schedule_events: bool = True,
+        tick_interval: Optional[float] = None,
     ):
         self.num_servers = num_servers
         self.gpus_per_server = gpus_per_server
@@ -39,6 +43,7 @@ class Environment:
         self.scheduler = scheduler
         self.interference_model = interference_model or PaperMeasuredInterference()
         self.auto_schedule_events = auto_schedule_events
+        self.tick_interval = tick_interval
 
         self.random = random.Random()
         self.timeline = Timeline()
@@ -49,6 +54,7 @@ class Environment:
         self.finished_jobs: List[DDLJob] = []
         self.wall_time: float = 0.0
         self.max_time: float = float("inf")
+        self._last_dt: float = 0.0
 
     def seed(self, seed: int) -> None:
         self.random.seed(seed)
@@ -65,6 +71,9 @@ class Environment:
 
         for job in self.jobs:
             self.timeline.push(job.arrival_time, ("arrival", job.job_id))
+            
+        if self.tick_interval is not None:
+            self.timeline.push(self.wall_time + self.tick_interval, TickEvent())
 
         return self.observe()
 
@@ -76,6 +85,7 @@ class Environment:
             "finished_jobs": list(self.finished_jobs),
             "cluster": self.cluster,
             "job_lookup": {job.job_id: job for job in self.jobs},
+            "dt": self._last_dt,
         }
 
     def _start_job(self, job: DDLJob, decision: object) -> None:
@@ -145,29 +155,64 @@ class Environment:
 
         return False
 
+    def _preempt_job(self, job: DDLJob) -> None:
+        if job not in self.running_jobs:
+            return
+
+        partner = job.sharing_partner
+        job.advance_progress(self.wall_time)
+
+        version = int(getattr(job, "completion_event_version", 0)) + 1
+        setattr(job, "completion_event_version", version)
+
+        self.running_jobs.remove(job)
+        self.cluster.release_job(job)
+        job.last_update_time = -1.0
+        job.preempt_count += 1
+        self.pending_jobs.append(job)
+
+        self._restore_partner_after_completion(partner)
+
     def _apply_scheduler(self) -> None:
-        if not self.pending_jobs:
+        if not self.pending_jobs and not self.running_jobs:
             return
         scheduler = self.scheduler or schedule
-        while self.pending_jobs:
+        while True:
+            for job in self.running_jobs:
+                job.advance_progress(self.wall_time)
+                
             decisions = scheduler(self.pending_jobs, self.cluster, self.interference_model, current_time=self.wall_time)
-            started_any = False
+            changed_any = False
+            
+            for job in list(self.running_jobs):
+                decision = decisions.get(job.job_id)
+                if isinstance(decision, PreemptDecision):
+                    self._preempt_job(job)
+                    changed_any = True
+            
             for job in list(self.pending_jobs):
                 decision = decisions.get(job.job_id)
-                if decision is None:
+                if decision is None or isinstance(decision, PreemptDecision):
                     continue
                 if not self._decision_feasible(job, decision):
                     continue
                 self.pending_jobs.remove(job)
                 self._start_job(job, decision)
-                started_any = True
-            if not started_any:
+                changed_any = True
+                
+            if not changed_any:
                 break
 
     def step(self, action=None):
+        t0 = self.wall_time
         if action is not None:
             if isinstance(action, dict):
                 for job_id, decision in action.items():
+                    if isinstance(decision, PreemptDecision):
+                        running = next((j for j in self.running_jobs if j.job_id == job_id), None)
+                        if running is not None:
+                            self._preempt_job(running)
+                        continue
                     job = next((candidate for candidate in self.pending_jobs if candidate.job_id == job_id), None)
                     if job is None:
                         continue
@@ -196,6 +241,13 @@ class Environment:
                         self._apply_scheduler()
                     break
 
+            if isinstance(event, TickEvent):
+                if self.tick_interval is not None:
+                    self.timeline.push(self.wall_time + self.tick_interval, TickEvent())
+                if self.auto_schedule_events:
+                    self._apply_scheduler()
+                break
+
             if isinstance(event, CompletionEvent):
                 job = next((candidate for candidate in self.running_jobs if candidate.job_id == event.job_id), None)
                 if job is None:
@@ -214,7 +266,8 @@ class Environment:
                     self._apply_scheduler()
                 break
 
-        if len(self.finished_jobs) == len(self.jobs) and len(self.timeline) == 0:
+        if len(self.finished_jobs) == len(self.jobs):
             done = True
 
+        self._last_dt = self.wall_time - t0
         return self.observe(), reward, done

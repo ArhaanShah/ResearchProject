@@ -60,6 +60,7 @@ def parse_args():
     parser.add_argument("--eval-seeds", type=int, nargs="+", default=[10_001, 10_002, 10_003, 10_004, 10_005])
     parser.add_argument("--model-dir", type=str, default="models/gpu_rl")
     parser.add_argument("--result-dir", type=str, default="results/gpu_rl")
+    parser.add_argument("--checkpoint", type=str, default="")
     return parser.parse_args()
 
 

@@ -25,6 +25,7 @@ class DDLJob:
     iters_completed: float = 0.0
     last_update_time: float = -1.0
     completion_event_version: int = 0
+    preempt_count: int = 0
     sharing_partner: Optional["DDLJob"] = None
     sub_batch_size: Optional[int] = None
     xi_self: float = 1.0

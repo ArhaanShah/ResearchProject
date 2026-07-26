@@ -631,3 +631,6 @@ The project demonstrates the value of combining classical scheduling heuristics 
 ---
 
 *Report generated on May 5, 2026*
+### 6.3 Defining Cluster Load Boundaries
+
+To evaluate RL-BSBF under varying cluster conditions, we scale the job inter-arrival times of the Microsoft Philly trace using a load factor k. We define nominal load as the operating region where average baseline cluster utilization remains below 70% (k≥1.0), resulting in stable queues. We define high load at the inflection point of the cluster delay curve (k≤0.6), where exclusive resource allocation causes cluster utilization to exceed 85%, triggering severe Head-of-Line blocking and queue saturation.

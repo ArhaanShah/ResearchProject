@@ -7,7 +7,7 @@ import numpy as np
 
 from gpu_env.cluster import GPU, GPUCluster
 from gpu_env.job import DDLJob
-from gpu_env.sjf_bsbf import ShareDecision, SoloDecision, _fits_shared_memory
+from gpu_env.sjf_bsbf import ShareDecision, SoloDecision, PreemptDecision, _fits_shared_memory
 from gpu_env.theorem1 import algorithm2
 
 from gpu_rl import FEATURE_DIM
@@ -22,6 +22,9 @@ MODEL_CATEGORY = {
     "ncf": 0.0,
     "neumf": 0.0,
 }
+
+# Max preemptions before a job is ineligible for further preemption.
+_MAX_PREEMPTS = 2
 
 
 @dataclass
@@ -56,9 +59,10 @@ def _safe_stats(values: List[float], scale: float = 1.0) -> List[float]:
     ]
 
 
-def _job_features(job: Optional[DDLJob], now: float, total_gpus: int) -> List[float]:
+def _job_features(job: Optional[DDLJob], now: float, total_gpus: int, job_rank: float = 0.0) -> List[float]:
+    """12 features per job slot (added job_rank)."""
     if job is None:
-        return [0.0] * 10
+        return [0.0] * 12
     return [
         max(0.0, now - job.arrival_time) / 10000.0,
         job.remaining_solo_time() / 10000.0,
@@ -70,6 +74,8 @@ def _job_features(job: Optional[DDLJob], now: float, total_gpus: int) -> List[fl
         job.t_iter_solo() / 100.0,
         1.0 if job.start_time >= 0 else 0.0,
         1.0 if job.sharing_partner is not None else 0.0,
+        float(job.preempt_count) / float(_MAX_PREEMPTS),
+        job_rank,
     ]
 
 
@@ -96,11 +102,10 @@ def _queue_features(obs: Dict[str, object]) -> List[float]:
     running_jobs = list(obs["running_jobs"])
     cluster: GPUCluster = obs["cluster"]
     now = float(obs["time"])
-    total_gpus = max(1, len(cluster.gpus))
     total_jobs = max(1, len(pending_jobs) + len(running_jobs) + len(obs["finished_jobs"]))
     remaining_times = [job.remaining_solo_time() for job in pending_jobs]
     ages = [max(0.0, now - job.arrival_time) for job in pending_jobs]
-    gpu_demands = [job.num_gpus for job in pending_jobs]
+    total_gpus = max(1, len(cluster.gpus))
     runnable = [job for job in pending_jobs if job.num_gpus <= len(cluster.free_gpus)]
     small = [job for job in pending_jobs if job.num_gpus <= max(1, total_gpus // 4)]
     large = [job for job in pending_jobs if job.num_gpus >= max(1, total_gpus // 2)]
@@ -156,38 +161,58 @@ def _features(
     obs: Dict[str, object],
     job: Optional[DDLJob],
     partner: Optional[DDLJob],
-    action_flags: List[float],
+    action_flags: List[float],  # 4-wide: [solo, share, wait, preempt]
     theorem_jct: float = 0.0,
     view: str = "sjf",
     feature_mode: str = "expanded",
+    job_rank: float = 0.0,
+    partner_rank: float = 0.0,
 ) -> np.ndarray:
+    """
+    Build a FEATURE_DIM=59 feature vector for one candidate action.
+
+    Layout (expanded mode):
+      global(6) + queue(12) + cluster_shape(6) + job(12) + partner(12)
+      + action_flags(4) + view_flags(4) + theorem_jct(1) + placement(2)
+      = 59
+    """
     cluster: GPUCluster = obs["cluster"]
     total_gpus = max(1, len(cluster.gpus))
-    expected_dim = 24 if feature_mode == "legacy24" else FEATURE_DIM
-    if feature_mode in {"baseline", "legacy24"}:
-        job_base = _job_features(job, float(obs["time"]), total_gpus)[:7]
-        partner_base = _job_features(partner, float(obs["time"]), total_gpus)[:7]
+
+    if feature_mode == "baseline":
+        job_base = _job_features(job, float(obs["time"]), total_gpus, job_rank)[:7]
+        partner_base = _job_features(partner, float(obs["time"]), total_gpus, partner_rank)[:7]
         values = _global_features(obs) + job_base + partner_base + action_flags + [theorem_jct / 10000.0]
-        if feature_mode == "baseline":
-            values += [0.0] * (FEATURE_DIM - len(values))
+        values += [0.0] * (FEATURE_DIM - len(values))
     else:
         values = (
             _global_features(obs)
             + _queue_features(obs)
             + _cluster_shape_features(obs)
-            + _job_features(job, float(obs["time"]), total_gpus)
-            + _job_features(partner, float(obs["time"]), total_gpus)
+            + _job_features(job, float(obs["time"]), total_gpus, job_rank)
+            + _job_features(partner, float(obs["time"]), total_gpus, partner_rank)
             + action_flags
             + _view_flags(view)
             + [theorem_jct / 10000.0]
             + _placement_features(obs, job, partner)
         )
-    assert len(values) == expected_dim
+    assert len(values) == FEATURE_DIM, f"feature length {len(values)} != FEATURE_DIM {FEATURE_DIM}"
     return np.asarray(values, dtype=np.float32)
 
 
 def _pick_consolidated(free_gpus: List[GPU], num_gpus: int) -> List[GPU]:
-    return sorted(free_gpus, key=lambda gpu: (gpu.node_id, gpu.gpu_id))[:num_gpus]
+    """Prefer same-server; fall back to fewest-servers (matches sjf_bsbf placement)."""
+    from collections import defaultdict
+    ordered = sorted(free_gpus, key=lambda g: (g.node_id, g.gpu_id))
+    if num_gpus == 1:
+        return ordered[:1]
+    by_node: Dict[int, List[GPU]] = defaultdict(list)
+    for gpu in ordered:
+        by_node[gpu.node_id].append(gpu)
+    for node_id in sorted(by_node):
+        if len(by_node[node_id]) >= num_gpus:
+            return by_node[node_id][:num_gpus]
+    return ordered[:num_gpus]  # cross-server fallback
 
 
 def _rank_pending_jobs(pending_jobs: List[DDLJob], now: float, view: str) -> List[DDLJob]:
@@ -230,6 +255,60 @@ def _merge_duplicate_candidate(existing: CandidateAction, duplicate: CandidateAc
         existing.view = f"{existing.view}+{duplicate.view}"
 
 
+def _preempt_candidates(
+    obs: Dict[str, object],
+    feature_mode: str,
+) -> List[CandidateAction]:
+    """
+    SRPT-motivated preemption candidates.
+
+    For each running job R, offer a PreemptDecision when:
+      1. R has not hit the preempt cap (_MAX_PREEMPTS).
+      2. Evicting R would free enough GPUs to admit the shortest pending job.
+      3. The shortest pending job has remaining time < 0.5 * R's remaining time
+         (clear SRPT win — don't preempt unless the gain is unambiguous).
+    """
+    pending = list(obs["pending_jobs"])
+    running = list(obs["running_jobs"])
+    cluster: GPUCluster = obs["cluster"]
+    cands: List[CandidateAction] = []
+
+    if not pending or not running:
+        return cands
+
+    shortest = min(pending, key=lambda j: j.remaining_solo_time())
+    free_count = len(cluster.free_gpus)
+
+    for r in running:
+        if r.preempt_count >= _MAX_PREEMPTS:
+            continue
+        # Would evicting r provide enough GPUs for the shortest pending job?
+        if free_count + r.num_gpus < shortest.num_gpus:
+            continue
+        # SRPT gate: only preempt when the benefit is clear
+        if shortest.remaining_solo_time() >= 0.5 * r.remaining_solo_time():
+            continue
+        # Use running job r as "job" slot; theorem_jct encodes its remaining work
+        jct_preempt = max(0.0, float(obs["time"]) - r.arrival_time) + r.remaining_solo_time()
+        feats = _features(
+            obs, r, shortest,
+            action_flags=[0.0, 0.0, 0.0, 1.0],
+            theorem_jct=jct_preempt,
+            view="sjf",
+            feature_mode=feature_mode,
+            # Rank for preemption candidates is essentially 0 for the shortest job
+            partner_rank=0.0
+        )
+        cands.append(CandidateAction(
+            kind="preempt",
+            job_id=r.job_id,
+            decision=PreemptDecision(job_id=r.job_id),
+            features=feats,
+            view="sjf",
+        ))
+    return cands
+
+
 def build_candidates(
     obs: Dict[str, object],
     interference_model,
@@ -242,9 +321,16 @@ def build_candidates(
     pending_jobs = list(obs["pending_jobs"])
     running_jobs = sorted(obs["running_jobs"], key=lambda job: job.job_id)
     candidates: List[CandidateAction] = []
+    
+    sorted_pending = sorted(pending_jobs, key=lambda j: j.num_iters * j.t_iter_solo())
+    if len(sorted_pending) > 1:
+        rank_map = {j.job_id: float(i) / (len(sorted_pending) - 1) for i, j in enumerate(sorted_pending)}
+    else:
+        rank_map = {j.job_id: 0.0 for j in sorted_pending}
 
     for view in views:
         for job in _rank_pending_jobs(pending_jobs, float(obs["time"]), view):
+            job_rank = rank_map.get(job.job_id, 0.0)
             free_gpus = cluster.free_gpus
             if len(free_gpus) >= job.num_gpus:
                 chosen = _pick_consolidated(free_gpus, job.num_gpus)
@@ -259,13 +345,12 @@ def build_candidates(
                         job_id=job.job_id,
                         decision=decision,
                         features=_features(
-                            obs,
-                            job,
-                            None,
-                            [1.0, 0.0, 0.0],
-                            job.remaining_solo_time(),
+                            obs, job, None,
+                            [1.0, 0.0, 0.0, 0.0],
+                            max(0.0, float(obs["time"]) - job.arrival_time) + job.remaining_solo_time(),
                             view=view,
                             feature_mode=feature_mode,
+                            job_rank=job_rank,
                         ),
                         view=view,
                     )
@@ -297,23 +382,28 @@ def build_candidates(
                     partner_batch_size=partner_batch,
                     start_time=float(obs["time"]),
                 )
+                xi_a, xi_b = interference_model(job, partner, best_batch)
+                jct_share = max(0.0, float(obs["time"]) - job.arrival_time) + job.remaining_iters() * job.get_iteration_time(best_batch, xi_a)
                 candidates.append(
                     CandidateAction(
                         kind="share",
                         job_id=job.job_id,
                         decision=decision,
                         features=_features(
-                            obs,
-                            job,
-                            partner,
-                            [0.0, 1.0, 0.0],
-                            best_jct,
+                            obs, job, partner,
+                            [0.0, 1.0, 0.0, 0.0],
+                            jct_share,
                             view=view,
                             feature_mode=feature_mode,
+                            job_rank=job_rank,
                         ),
                         view=view,
                     )
                 )
+
+    # Preemption candidates (view-independent, added once)
+    if candidate_mode != "baseline":
+        candidates.extend(_preempt_candidates(obs, feature_mode))
 
     if include_wait and not candidates:
         candidates.append(
@@ -321,7 +411,8 @@ def build_candidates(
                 kind="wait",
                 job_id=None,
                 decision=None,
-                features=_features(obs, None, None, [0.0, 0.0, 1.0], 0.0, view="sjf", feature_mode=feature_mode),
+                features=_features(obs, None, None, [0.0, 0.0, 1.0, 0.0], float(obs["time"]),
+                                   view="sjf", feature_mode=feature_mode),
                 view="sjf",
             )
         )
@@ -339,4 +430,3 @@ def candidate_feature_matrix(candidates: List[CandidateAction]) -> np.ndarray:
     if not candidates:
         raise ValueError("candidate_feature_matrix requires at least one candidate")
     return np.stack([candidate.features for candidate in candidates]).astype(np.float32)
-

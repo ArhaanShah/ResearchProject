@@ -1,0 +1,386 @@
+[
+  {
+    "global_step": 0,
+    "job_id": 0,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 1,
+    "job_id": 0,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 2,
+    "job_id": 0,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 3,
+    "job_id": 0,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 4,
+    "job_id": 0,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 5,
+    "job_id": 0,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 6,
+    "job_id": 0,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 7,
+    "job_id": 0,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 8,
+    "job_id": 1,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 9,
+    "job_id": 1,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 10,
+    "job_id": 1,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 11,
+    "job_id": 1,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 12,
+    "job_id": 1,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 13,
+    "job_id": 1,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 14,
+    "job_id": 1,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 15,
+    "job_id": 1,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 16,
+    "job_id": 2,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 17,
+    "job_id": 2,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 18,
+    "job_id": 2,
+    "mean_reward": 1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 19,
+    "job_id": 2,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 20,
+    "job_id": 2,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 21,
+    "job_id": 2,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 22,
+    "job_id": 2,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 23,
+    "job_id": 2,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 24,
+    "job_id": 3,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 25,
+    "job_id": 3,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 26,
+    "job_id": 3,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 27,
+    "job_id": 3,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 28,
+    "job_id": 3,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 29,
+    "job_id": 3,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 30,
+    "job_id": 3,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 31,
+    "job_id": 3,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 32,
+    "job_id": 4,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 33,
+    "job_id": 4,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 34,
+    "job_id": 4,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 35,
+    "job_id": 4,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 36,
+    "job_id": 4,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 37,
+    "job_id": 4,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 38,
+    "job_id": 4,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 39,
+    "job_id": 4,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 40,
+    "job_id": 5,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 41,
+    "job_id": 5,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 42,
+    "job_id": 5,
+    "mean_reward": 1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 43,
+    "job_id": 5,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 44,
+    "job_id": 5,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 45,
+    "job_id": 5,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 46,
+    "job_id": 5,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 47,
+    "job_id": 5,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 48,
+    "job_id": 6,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 49,
+    "job_id": 6,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 50,
+    "job_id": 6,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 51,
+    "job_id": 6,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 52,
+    "job_id": 6,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 53,
+    "job_id": 6,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 54,
+    "job_id": 6,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 55,
+    "job_id": 6,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 56,
+    "job_id": 7,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 57,
+    "job_id": 7,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 58,
+    "job_id": 7,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 59,
+    "job_id": 7,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 60,
+    "job_id": 7,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 61,
+    "job_id": 7,
+    "mean_reward": 0.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 62,
+    "job_id": 7,
+    "mean_reward": -1.0,
+    "scheduler": "rl"
+  },
+  {
+    "global_step": 63,
+    "job_id": 7,
+    "mean_reward": 1.0,
+    "scheduler": "rl"
+  }
+]

@@ -1,0 +1,422 @@
+[
+  {
+    "job_id": 0,
+    "job_type": "long",
+    "start": 2.765655517578125e-05,
+    "end": 1.5156643390655518,
+    "global_step": 0
+  },
+  {
+    "job_id": 0,
+    "job_type": "long",
+    "start": 1.5157103538513184,
+    "end": 3.5083930492401123,
+    "global_step": 1
+  },
+  {
+    "job_id": 4,
+    "job_type": "short",
+    "start": 3.5084497928619385,
+    "end": 5.163371562957764,
+    "global_step": 2
+  },
+  {
+    "job_id": 4,
+    "job_type": "short",
+    "start": 5.163416862487793,
+    "end": 7.131873369216919,
+    "global_step": 3
+  },
+  {
+    "job_id": 4,
+    "job_type": "short",
+    "start": 7.1319286823272705,
+    "end": 8.718280792236328,
+    "global_step": 4
+  },
+  {
+    "job_id": 5,
+    "job_type": "short",
+    "start": 8.718329906463623,
+    "end": 10.544636726379395,
+    "global_step": 5
+  },
+  {
+    "job_id": 5,
+    "job_type": "short",
+    "start": 10.544681549072266,
+    "end": 12.496604919433594,
+    "global_step": 6
+  },
+  {
+    "job_id": 5,
+    "job_type": "short",
+    "start": 12.49665904045105,
+    "end": 13.959903478622437,
+    "global_step": 7
+  },
+  {
+    "job_id": 6,
+    "job_type": "short",
+    "start": 13.959954500198364,
+    "end": 15.654584884643555,
+    "global_step": 8
+  },
+  {
+    "job_id": 6,
+    "job_type": "short",
+    "start": 15.654632568359375,
+    "end": 17.00444531440735,
+    "global_step": 9
+  },
+  {
+    "job_id": 6,
+    "job_type": "short",
+    "start": 17.00448751449585,
+    "end": 18.933772325515747,
+    "global_step": 10
+  },
+  {
+    "job_id": 7,
+    "job_type": "short",
+    "start": 18.933817625045776,
+    "end": 20.728667974472046,
+    "global_step": 11
+  },
+  {
+    "job_id": 7,
+    "job_type": "short",
+    "start": 20.728713750839233,
+    "end": 21.923453330993652,
+    "global_step": 12
+  },
+  {
+    "job_id": 7,
+    "job_type": "short",
+    "start": 21.923498153686523,
+    "end": 23.445745944976807,
+    "global_step": 13
+  },
+  {
+    "job_id": 0,
+    "job_type": "long",
+    "start": 23.445794820785522,
+    "end": 24.614125967025757,
+    "global_step": 14
+  },
+  {
+    "job_id": 0,
+    "job_type": "long",
+    "start": 24.614179611206055,
+    "end": 25.908488035202026,
+    "global_step": 15
+  },
+  {
+    "job_id": 0,
+    "job_type": "long",
+    "start": 25.90853762626648,
+    "end": 27.86156940460205,
+    "global_step": 16
+  },
+  {
+    "job_id": 0,
+    "job_type": "long",
+    "start": 27.86161184310913,
+    "end": 29.817690134048462,
+    "global_step": 17
+  },
+  {
+    "job_id": 0,
+    "job_type": "long",
+    "start": 29.81773591041565,
+    "end": 30.958641052246094,
+    "global_step": 18
+  },
+  {
+    "job_id": 0,
+    "job_type": "long",
+    "start": 30.958683490753174,
+    "end": 32.339648485183716,
+    "global_step": 19
+  },
+  {
+    "job_id": 0,
+    "job_type": "long",
+    "start": 32.33969306945801,
+    "end": 33.65184950828552,
+    "global_step": 20
+  },
+  {
+    "job_id": 0,
+    "job_type": "long",
+    "start": 33.65189814567566,
+    "end": 34.93247127532959,
+    "global_step": 21
+  },
+  {
+    "job_id": 0,
+    "job_type": "long",
+    "start": 34.93251585960388,
+    "end": 36.220171213150024,
+    "global_step": 22
+  },
+  {
+    "job_id": 0,
+    "job_type": "long",
+    "start": 36.220213413238525,
+    "end": 37.41025114059448,
+    "global_step": 23
+  },
+  {
+    "job_id": 1,
+    "job_type": "long",
+    "start": 37.41030192375183,
+    "end": 38.60760140419006,
+    "global_step": 24
+  },
+  {
+    "job_id": 1,
+    "job_type": "long",
+    "start": 38.60765862464905,
+    "end": 39.828115940093994,
+    "global_step": 25
+  },
+  {
+    "job_id": 1,
+    "job_type": "long",
+    "start": 39.82815742492676,
+    "end": 41.155577182769775,
+    "global_step": 26
+  },
+  {
+    "job_id": 1,
+    "job_type": "long",
+    "start": 41.15562081336975,
+    "end": 43.158525466918945,
+    "global_step": 27
+  },
+  {
+    "job_id": 1,
+    "job_type": "long",
+    "start": 43.15858602523804,
+    "end": 44.555638551712036,
+    "global_step": 28
+  },
+  {
+    "job_id": 1,
+    "job_type": "long",
+    "start": 44.5556857585907,
+    "end": 45.240894079208374,
+    "global_step": 29
+  },
+  {
+    "job_id": 1,
+    "job_type": "long",
+    "start": 45.24093985557556,
+    "end": 46.596027135849,
+    "global_step": 30
+  },
+  {
+    "job_id": 1,
+    "job_type": "long",
+    "start": 46.59607768058777,
+    "end": 47.6561222076416,
+    "global_step": 31
+  },
+  {
+    "job_id": 1,
+    "job_type": "long",
+    "start": 47.65616583824158,
+    "end": 49.51587176322937,
+    "global_step": 32
+  },
+  {
+    "job_id": 1,
+    "job_type": "long",
+    "start": 49.515915632247925,
+    "end": 51.05991315841675,
+    "global_step": 33
+  },
+  {
+    "job_id": 1,
+    "job_type": "long",
+    "start": 51.05997157096863,
+    "end": 52.2893123626709,
+    "global_step": 34
+  },
+  {
+    "job_id": 1,
+    "job_type": "long",
+    "start": 52.2893705368042,
+    "end": 53.694432973861694,
+    "global_step": 35
+  },
+  {
+    "job_id": 2,
+    "job_type": "long",
+    "start": 53.694490909576416,
+    "end": 55.68051791191101,
+    "global_step": 36
+  },
+  {
+    "job_id": 2,
+    "job_type": "long",
+    "start": 55.68056130409241,
+    "end": 57.72992730140686,
+    "global_step": 37
+  },
+  {
+    "job_id": 2,
+    "job_type": "long",
+    "start": 57.729971170425415,
+    "end": 58.92786002159119,
+    "global_step": 38
+  },
+  {
+    "job_id": 2,
+    "job_type": "long",
+    "start": 58.927905559539795,
+    "end": 60.10674810409546,
+    "global_step": 39
+  },
+  {
+    "job_id": 2,
+    "job_type": "long",
+    "start": 60.1067910194397,
+    "end": 60.91837525367737,
+    "global_step": 40
+  },
+  {
+    "job_id": 2,
+    "job_type": "long",
+    "start": 60.9184205532074,
+    "end": 62.24046325683594,
+    "global_step": 41
+  },
+  {
+    "job_id": 2,
+    "job_type": "long",
+    "start": 62.2405366897583,
+    "end": 63.34991669654846,
+    "global_step": 42
+  },
+  {
+    "job_id": 2,
+    "job_type": "long",
+    "start": 63.349963903427124,
+    "end": 64.46025109291077,
+    "global_step": 43
+  },
+  {
+    "job_id": 2,
+    "job_type": "long",
+    "start": 64.46029496192932,
+    "end": 65.7957398891449,
+    "global_step": 44
+  },
+  {
+    "job_id": 2,
+    "job_type": "long",
+    "start": 65.7957935333252,
+    "end": 66.58872938156128,
+    "global_step": 45
+  },
+  {
+    "job_id": 2,
+    "job_type": "long",
+    "start": 66.58877086639404,
+    "end": 67.76721000671387,
+    "global_step": 46
+  },
+  {
+    "job_id": 2,
+    "job_type": "long",
+    "start": 67.76726984977722,
+    "end": 69.10155034065247,
+    "global_step": 47
+  },
+  {
+    "job_id": 3,
+    "job_type": "long",
+    "start": 69.10159873962402,
+    "end": 70.36748242378235,
+    "global_step": 48
+  },
+  {
+    "job_id": 3,
+    "job_type": "long",
+    "start": 70.36752414703369,
+    "end": 71.7118239402771,
+    "global_step": 49
+  },
+  {
+    "job_id": 3,
+    "job_type": "long",
+    "start": 71.7119722366333,
+    "end": 73.60382843017578,
+    "global_step": 50
+  },
+  {
+    "job_id": 3,
+    "job_type": "long",
+    "start": 73.60387086868286,
+    "end": 74.94356656074524,
+    "global_step": 51
+  },
+  {
+    "job_id": 3,
+    "job_type": "long",
+    "start": 74.9436194896698,
+    "end": 76.06338739395142,
+    "global_step": 52
+  },
+  {
+    "job_id": 3,
+    "job_type": "long",
+    "start": 76.0634355545044,
+    "end": 77.35958528518677,
+    "global_step": 53
+  },
+  {
+    "job_id": 3,
+    "job_type": "long",
+    "start": 77.35962843894958,
+    "end": 78.10950040817261,
+    "global_step": 54
+  },
+  {
+    "job_id": 3,
+    "job_type": "long",
+    "start": 78.10956001281738,
+    "end": 79.58414912223816,
+    "global_step": 55
+  },
+  {
+    "job_id": 3,
+    "job_type": "long",
+    "start": 79.58419132232666,
+    "end": 80.9718062877655,
+    "global_step": 56
+  },
+  {
+    "job_id": 3,
+    "job_type": "long",
+    "start": 80.97184920310974,
+    "end": 82.03266549110413,
+    "global_step": 57
+  },
+  {
+    "job_id": 3,
+    "job_type": "long",
+    "start": 82.03271245956421,
+    "end": 83.23149251937866,
+    "global_step": 58
+  },
+  {
+    "job_id": 3,
+    "job_type": "long",
+    "start": 83.23153471946716,
+    "end": 84.43705940246582,
+    "global_step": 59
+  }
+]

@@ -7,7 +7,7 @@ class Timeline(object):
         # priority queue
         self.pq = []
         # tie breaker
-        self.counter = itertools.count()
+        self.counter = 0
 
     def __len__(self):
         return len(self.pq)
@@ -21,7 +21,8 @@ class Timeline(object):
 
     def push(self, key, item):
         heapq.heappush(self.pq,
-            (key, next(self.counter), item))
+            (key, self.counter, item))
+        self.counter += 1
 
     def pop(self):
         if len(self.pq) > 0:
@@ -32,4 +33,4 @@ class Timeline(object):
 
     def reset(self):
         self.pq = []
-        self.counter = itertools.count()
+        self.counter = 0

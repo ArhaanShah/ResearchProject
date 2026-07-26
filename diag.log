@@ -1,0 +1,10 @@
+Device: cuda
+Starting PPO Phase 2 with 4 Fixes...
+Diagnostics:
+adv_mean=-0.0379, adv_std=1.0368
+val_mean=0.1004, val_std=0.0212
+explained_var=0.0023
+Diagnostics:
+adv_mean=0.0700, adv_std=0.8886
+val_mean=-2.7364, val_std=2.1485
+explained_var=0.6562

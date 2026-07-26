@@ -1,0 +1,16 @@
+Device: cuda
+Starting PPO Phase 2 with Critic Overhaul...
+[ep   50] reward=-3.69 | ev=0.7658 | val_std=0.3498 | adv_std=1.0558 | val_dJCT=+0.3%
+[ep  100] reward=-3.66 | ev=0.9319 | val_std=0.4769 | adv_std=0.8312 | val_dJCT=+0.6%
+[ep  150] reward=-3.56 | ev=0.9269 | val_std=0.6928 | adv_std=0.9654 | val_dJCT=+0.4%
+[ep  200] reward=-3.36 | ev=0.9367 | val_std=0.8110 | adv_std=0.9197 | val_dJCT=+0.3%
+--- REACHED EPISODE 200 ---
+[ep  250] reward=-3.58 | ev=0.9394 | val_std=0.9079 | adv_std=0.9288 | val_dJCT=+0.3%
+[ep  300] reward=-3.89 | ev=0.9256 | val_std=0.8952 | adv_std=0.9816 | val_dJCT=+0.6%
+[ep  350] reward=-3.22 | ev=0.9468 | val_std=0.8057 | adv_std=0.9294 | val_dJCT=+0.5%
+[ep  400] reward=-3.85 | ev=0.9258 | val_std=0.8863 | adv_std=0.9976 | val_dJCT=+1.0%
+[ep  450] reward=-3.53 | ev=0.9400 | val_std=0.9646 | adv_std=1.0140 | val_dJCT=+0.1%
+[ep  500] reward=-3.64 | ev=0.9500 | val_std=1.1821 | adv_std=1.0603 | val_dJCT=+0.1%
+[ep  550] reward=-3.68 | ev=0.9569 | val_std=1.0158 | adv_std=0.9059 | val_dJCT=+0.1%
+[ep  600] reward=-3.79 | ev=0.8486 | val_std=0.8205 | adv_std=1.2134 | val_dJCT=+0.1%
+[ep  650] reward=-3.40 | ev=0.9458 | val_std=1.0266 | adv_std=1.0842 | val_dJCT=-0.2%

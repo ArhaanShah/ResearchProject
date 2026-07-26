@@ -7,6 +7,21 @@ from torch import nn
 from torch.distributions import Categorical
 
 from gpu_rl import FEATURE_DIM
+import math
+
+class PositionalEncoding(nn.Module):
+    def __init__(self, d_model, max_len=1000):
+        super().__init__()
+        pe = torch.zeros(max_len, d_model)
+        position = torch.arange(0, max_len, dtype=torch.float).unsqueeze(1)
+        div_term = torch.exp(torch.arange(0, d_model, 2).float() * (-math.log(10000.0) / d_model))
+        pe[:, 0::2] = torch.sin(position * div_term)
+        pe[:, 1::2] = torch.cos(position * div_term)
+        self.register_buffer('pe', pe.unsqueeze(0))
+
+    def forward(self, x):
+        # x shape: [batch_size, seq_len, d_model]
+        return x + self.pe[:, :x.size(1), :]
 
 
 class ResidualBlock(nn.Module):
@@ -56,6 +71,7 @@ class CandidateActorCritic(nn.Module):
             nn.Linear(feature_dim, hidden_dim),
             nn.GELU(),
         )
+        self.pos_encoder = PositionalEncoding(hidden_dim)
         encoder_layer = nn.TransformerEncoderLayer(
             d_model=hidden_dim,
             nhead=4,
@@ -92,6 +108,7 @@ class CandidateActorCritic(nn.Module):
 
         x = self.input(candidate_features)
         x = x.unsqueeze(0)
+        x = self.pos_encoder(x)
         encoded = self.encoder(x)
         encoded = encoded.squeeze(0)
 
@@ -100,9 +117,32 @@ class CandidateActorCritic(nn.Module):
         value = self.critic(pooled).squeeze(-1)
         return logits, value
 
-    def act(self, candidate_features: torch.Tensor, deterministic: bool = False):
+    def forward_batch(self, candidate_features: torch.Tensor, mask: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+        if self.architecture == "legacy":
+            raise NotImplementedError("Batching not supported for legacy architecture")
+            
+        x = self.input(candidate_features)
+        x = self.pos_encoder(x)
+        src_key_padding_mask = ~mask
+        encoded = self.encoder(x, src_key_padding_mask=src_key_padding_mask)
+        logits = self.actor(encoded).squeeze(-1)
+        
+        m = mask.unsqueeze(-1).to(encoded.dtype)
+        mean_feats = (encoded * m).sum(dim=1) / m.sum(dim=1).clamp(min=1.0)
+        masked_for_max = encoded.masked_fill(~mask.unsqueeze(-1), torch.finfo(encoded.dtype).min)
+        max_feats = masked_for_max.max(dim=1).values
+        
+        pooled = torch.cat([mean_feats, max_feats], dim=-1)
+        value = self.critic(pooled).squeeze(-1)
+        return logits, value
+
+    def act(self, candidate_features: torch.Tensor, deterministic: bool = False, temperature: float = 1.0):
         logits, value = self.forward(candidate_features)
-        dist = Categorical(logits=logits)
+        if temperature != 1.0:
+            exploration_logits = logits / temperature
+            dist = Categorical(logits=exploration_logits)
+        else:
+            dist = Categorical(logits=logits)
         action = torch.argmax(logits) if deterministic else dist.sample()
         return action, dist.log_prob(action), value, dist.entropy()
 
@@ -110,4 +150,3 @@ class CandidateActorCritic(nn.Module):
         logits, value = self.forward(candidate_features)
         dist = Categorical(logits=logits)
         return dist.log_prob(action), value, dist.entropy()
-

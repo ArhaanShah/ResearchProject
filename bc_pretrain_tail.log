@@ -1,0 +1,32 @@
+Device: cuda
+Collecting BC data from 300 episodes...
+  50/300 episodes collected, 3795 steps total
+  100/300 episodes collected, 7804 steps total
+  150/300 episodes collected, 11817 steps total
+  200/300 episodes collected, 15547 steps total
+  250/300 episodes collected, 19441 steps total
+  300/300 episodes collected, 23252 steps total
+Total BC steps: 23252
+Action index: min=0 max=31 mean=0.8
+
+BC pre-training...
+  BC epoch 1/8: loss=0.6286 acc=0.789
+  BC epoch 2/8: loss=0.4331 acc=0.837
+  BC epoch 3/8: loss=0.3395 acc=0.866
+  BC epoch 4/8: loss=0.3065 acc=0.880
+  BC epoch 5/8: loss=0.2877 acc=0.887
+  BC epoch 6/8: loss=0.2751 acc=0.891
+  BC epoch 7/8: loss=0.2619 acc=0.897
+  BC epoch 8/8: loss=0.2462 acc=0.899
+
+Saved aging-SJF-BSBF BC checkpoint to models/gpu_rl/bc_tail_init.pt
+
+BC model evaluation:
+  xi=0.8: +2.8%
+  xi=1.0: -1.0%
+  xi=1.2: -2.7%
+  xi=1.5: -0.4%
+  xi=1.8: -1.2%
+  xi=2.2: +0.4%
+  mean: -0.3%
+  min: -2.7%

@@ -1,0 +1,32 @@
+Device: cuda
+Collecting BC data from 300 episodes...
+  50/300 episodes collected, 3789 steps total
+  100/300 episodes collected, 7785 steps total
+  150/300 episodes collected, 11503 steps total
+  200/300 episodes collected, 15501 steps total
+  250/300 episodes collected, 19698 steps total
+  300/300 episodes collected, 23923 steps total
+Total BC steps: 23923
+Action index: min=0 max=76 mean=0.8
+
+BC pre-training...
+  BC epoch 1/8: loss=0.2556 acc=0.925
+  BC epoch 2/8: loss=0.1534 acc=0.944
+  BC epoch 3/8: loss=0.1358 acc=0.948
+  BC epoch 4/8: loss=0.1275 acc=0.949
+  BC epoch 5/8: loss=0.1197 acc=0.952
+  BC epoch 6/8: loss=0.1135 acc=0.954
+  BC epoch 7/8: loss=0.1091 acc=0.956
+  BC epoch 8/8: loss=0.1051 acc=0.957
+
+Saved SRPT-BC checkpoint to models/gpu_rl/bc_srpt_init.pt
+
+BC model evaluation:
+  xi=0.8: +3.9%
+  xi=1.0: -0.6%
+  xi=1.2: +2.4%
+  xi=1.5: +2.1%
+  xi=1.8: +0.7%
+  xi=2.2: +1.9%
+  mean: +1.7%
+  min: -0.6%

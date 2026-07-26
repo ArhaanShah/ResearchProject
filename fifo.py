@@ -99,7 +99,7 @@ def fifo_schedule(pending_jobs: List[DDLJob], cluster, xi_lookup=None, current_t
 def sjf_schedule_no_sharing(pending_jobs: List[DDLJob], cluster, xi_lookup=None, current_time: float = 0.0):
     decisions = {}
     ordered = sorted(pending_jobs, key=lambda job: (job.remaining_solo_time(), job.arrival_time, job.job_id))
-    free_gpus = cluster.free_gpus
+    free_gpus = list(cluster.free_gpus)  # mutable virtual copy
     for job in ordered:
         if len(free_gpus) < job.num_gpus:
             continue
@@ -109,22 +109,26 @@ def sjf_schedule_no_sharing(pending_jobs: List[DDLJob], cluster, xi_lookup=None,
             batch_size=job.batch_size,
             start_time=current_time,
         )
+        for gpu in chosen:
+            free_gpus.remove(gpu)
     return decisions
 
 
 def run_workload(
     jobs: List[DDLJob],
-    scheduler: Callable,
+    scheduler,
     num_servers: int = 4,
     gpus_per_server: int = 4,
-    interference_model=None,
+    tick_interval: float = None,
 ):
     env = Environment(
         num_servers=num_servers,
         gpus_per_server=gpus_per_server,
         scheduler=scheduler,
-        interference_model=interference_model or PaperMeasuredInterference(),
+        interference_model=PaperMeasuredInterference(),
         num_jobs=len(jobs),
+        auto_schedule_events=True,
+        tick_interval=tick_interval,
     )
     env.jobs = jobs
     env.pending_jobs = []

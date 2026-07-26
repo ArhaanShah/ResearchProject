@@ -1,0 +1,29 @@
+Device: cuda
+Loading warm-start from models/gpu_rl/bc_tail_init.pt (critic re-initialized for tail-weighted reward)
+Starting PPO from ep 0 → target 1500 | batch=10 | xi curriculum: 40%[0.8-1.2] 35%[1.2-1.8] 25%[1.8-2.5]
+
+--- Initial evaluation ---
+  xi=0.8_avg: +2.8%
+  xi=0.8_p95: -3.9%
+  xi=0.8_p99: +16.7%
+  xi=1.0_avg: -1.0%
+  xi=1.0_p95: -5.9%
+  xi=1.0_p99: +9.5%
+  xi=1.2_avg: -2.7%
+  xi=1.2_p95: -6.7%
+  xi=1.2_p99: +6.3%
+  xi=1.5_avg: -0.4%
+  xi=1.5_p95: -2.2%
+  xi=1.5_p99: +5.2%
+  xi=1.8_avg: -1.2%
+  xi=1.8_p95: -5.7%
+  xi=1.8_p99: +3.2%
+  xi=2.2_avg: +0.4%
+  xi=2.2_p95: -2.9%
+  xi=2.2_p99: +1.9%
+  mean_avg: -0.3%
+  mean_p95: -4.5%
+  mean_p99: +7.1%
+  min_avg: -2.7%
+  min_p95: -6.7%
+  min_p99: +1.9%

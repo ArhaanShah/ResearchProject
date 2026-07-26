@@ -223,8 +223,13 @@ def baseline_results(
     jobs = build_exact_workload(
         seed=seed, with_poisson_arrivals=with_poisson_arrivals, mean_arrival=mean_arrival, num_jobs=num_jobs
     )
+    import sys
+    sys.path.append("/home/devarsh/Work/ResearchProject")
+    from tiresias import tiresias_schedule
+    
     return {
         "fifo": {k: v for k, v in run_workload(copy.deepcopy(jobs), fifo_schedule, num_servers, gpus_per_server).items() if k != "env"},
         "sjf": {k: v for k, v in run_workload(copy.deepcopy(jobs), sjf_schedule_no_sharing, num_servers, gpus_per_server).items() if k != "env"},
         "sjf_bsbf": {k: v for k, v in run_workload(copy.deepcopy(jobs), sjf_bsbf_schedule, num_servers, gpus_per_server).items() if k != "env"},
+        "tiresias": {k: v for k, v in run_workload(copy.deepcopy(jobs), tiresias_schedule, num_servers, gpus_per_server, tick_interval=10.0).items() if k != "env"},
     }

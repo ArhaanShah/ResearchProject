@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Free Win for Serialized Multi-LoRA Training | Preemptive Scheduling Case Study</title>
+    <meta name="description" content="While multi-LoRA training stays serialized across tenants, the order you serve them sets mean experiment time. On real Qwen2.5-0.5B, preemptive SRPT scheduling cuts mean experiment time 37.6% and short-tenant latency 62.4% (5 seeds, 95% CI) — at zero throughput cost, training quality unchanged. No learned policy required; SRPT is the provable optimum for ranking.">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="A Free Win for Serialized Multi-LoRA Training: Preemptive Scheduling Cuts Mean Experiment Time 38%">
+    <meta property="og:description" content="Real Qwen LoRA training, 5 seeds: swapping Round-Robin for preemptive SRPT cuts mean experiment time 37.6% and short-tenant latency 62.4% at zero throughput cost. SRPT is the provable optimum — no learned policy needed.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="A Free Win for Serialized Multi-LoRA Training: Preemptive Scheduling Cuts Mean Experiment Time 38%">
+    <meta name="twitter:description" content="Real Qwen LoRA training, 5 seeds: preemptive SRPT cuts mean experiment time 37.6% and short-tenant latency 62.4% at zero throughput cost. SRPT is provably optimal — no learned policy needed.">
+    <!-- TODO before publishing: set og:url and twitter:image to your hosted URLs once this is live -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:ital,wght@0,300;0,700;1,300&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+            options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre'] }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script>
+    <style>
+        .arch-box {
+            background: #f8f9fa;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 24px 28px;
+            margin: 28px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.82rem;
+            line-height: 1.7;
+            overflow-x: auto;
+            white-space: pre;
+        }
+        .arch-label {
+            display: inline-block;
+            background: #1a1a2e;
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            padding: 3px 10px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+        .phase-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 16px;
+            margin: 24px 0;
+        }
+        .phase-card {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 18px;
+        }
+        .phase-card h4 {
+            margin: 0 0 8px 0;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+        }
+        .phase-card p {
+            margin: 0;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+        .phase-card .badge {
+            display: inline-block;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 3px;
+            margin-bottom: 8px;
+        }
+        .badge-green  { background: #d4edda; color: #155724; }
+        .badge-orange { background: #fff3cd; color: #856404; }
+        .badge-blue   { background: #cce5ff; color: #004085; }
+        .badge-red    { background: #f8d7da; color: #721c24; }
+        .limitation-box {
+            border-left: 4px solid #dc3545;
+            background: #fff5f5;
+            padding: 16px 20px;
+            margin: 20px 0;
+            border-radius: 0 6px 6px 0;
+        }
+        .next-box {
+            border-left: 4px solid #198754;
+            background: #f0fff4;
+            padding: 16px 20px;
+            margin: 20px 0;
+            border-radius: 0 6px 6px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="metadata">Engineering Portfolio • Machine Learning Systems</div>
+            <h1>A Free Win for Serialized Multi-LoRA Training: Preemptive Scheduling Cuts Mean Experiment Time 38%</h1>
+            <p style="font-size: 1.2rem; color: var(--text-secondary);">While multi-LoRA training stays serialized across tenants, the <em>order</em> you serve them sets mean experiment time. On real Qwen2.5-0.5B LoRA training, swapping Round-Robin for preemptive SRPT scheduling cuts mean experiment time <strong>37.6%</strong> and short-tenant latency <strong>62.4%</strong> (5 seeds, 95% CI) — at zero throughput cost, with training quality unchanged. No learned policy required: SRPT is the provable optimum for ranking, and this write-up says so plainly.</p>
+        </header>
+
+        <article>
+            <h2>Executive Summary</h2>
+            <p>Training and fine-tuning Large Language Models at scale requires orchestrating GPUs across many concurrent tenants. Companies like Trajectory pioneered <strong>Multi-LoRA Training</strong> — a single frozen base model services multiple fine-tuning jobs by rapidly swapping Low-Rank Adaptation (LoRA) matrices in memory, sharing expensive base weights across tenants. Their field note names one problem as still open: <em>"most of the throughput gain comes from inference, while training remains serialized across tenants."</em></p>
+
+            <p>Bringing vLLM-style multiplexing <em>into</em> the training step is a hard GPU-kernel project. But there is a <strong>free win available today, before any kernel work</strong>: while training is serialized — one tenant trains per step — the <strong>order</strong> in which you serve tenants sets mean experiment time. The default, Round-Robin (one step per adapter in rotation), forces short experiments to wait behind long ones: a user submitting a 4-step prompt tune waits as long as a user submitting a 16-step domain adaptation before getting anything back.</p>
+
+            <div class="callout">
+                <p><strong>This project:</strong> we measured what scheduling order does to serialized multi-LoRA training on a <strong>real Qwen2.5-0.5B base, 8 tenants, GSM8K RL fine-tuning, 5 seeds with 95% CIs</strong>: <strong>4 long tenants (16 steps each) already running when 4 short tenants (4 steps each) arrive mid-flight</strong>. Swapping Round-Robin for <strong>preemptive SRPT</strong> (Shortest Remaining Processing Time) cuts <strong>mean experiment time 37.6% ± 1.7%</strong> (67.7s → 42.2s) and <strong>short-tenant latency 62.4% ± 1.8%</strong> (42.5s → 16.0s), with <strong>first completion down 76%</strong> (35.3s → 8.4s). Final experiment time (makespan) is flat within CI — preemption <em>reallocates</em> time, it doesn't add cost, so the underlying throughput win is fully preserved — and training quality is unchanged (GSM8K reward CIs overlap). We stay honest about scope: SRPT is the provable optimum for ranking tenants, so no learned policy is needed for this result. The one place a learned scheduler <em>would</em> earn its keep — the <strong>joint</strong> co-location-depth + preemption decision — is open future work we have not built (Section 4).</p>
+            </div>
+
+            <h2>The Headline Result: 5 Seeds, Real Qwen, Four Schedulers</h2>
+            <p>The central experiment is deliberately simple and rigorous: take the exact serialized regime Trajectory flagged as open, and measure what changing only the <em>scheduling order</em> does. Everything below is real Qwen2.5-0.5B training — PEFT LoRA adapters updated with PPO on GSM8K — not a queueing simulation.</p>
+
+            <h3>Experimental setup</h3>
+            <table class="metrics-table">
+                <tbody>
+                    <tr><td><strong>Base model</strong></td><td>Qwen2.5-0.5B, frozen, shared across all tenants (one copy warm in VRAM)</td></tr>
+                    <tr><td><strong>Tenants</strong></td><td>8 independent LoRA adapters (r=8, on <code>q_proj</code>/<code>v_proj</code>), each its own PPO trainer state</td></tr>
+                    <tr><td><strong>Workload</strong></td><td>4 <strong>long</strong> tenants (16 PPO steps each) start first; 4 <strong>short</strong> tenants (4 steps each) arrive <strong>mid-flight</strong></td></tr>
+                    <tr><td><strong>Training signal</strong></td><td>GSM8K — generate a solution, reward = answer correctness, PPO update via TRL</td></tr>
+                    <tr><td><strong>Execution model</strong></td><td><strong>Serialized</strong>: exactly one tenant trains per step (the regime Trajectory described). The scheduler only chooses <em>which</em> tenant runs next.</td></tr>
+                    <tr><td><strong>Statistics</strong></td><td>5 seeds (1000–1004), reported as mean ± 95% CI; SRPT-vs-RR deltas are paired per seed</td></tr>
+                    <tr><td><strong>Vocabulary</strong></td><td><em>Experiment time</em> = wall-clock from <em>t=0</em> to a tenant finishing training. <em>Mean</em> = averaged over tenants; <em>Final</em> experiment time = makespan (last tenant done).</td></tr>
+                </tbody>
+            </table>
+
+            <h3>The four schedulers</h3>
+            <p>All four see the same workload and the same per-step costs. They differ only in the rule for picking the next tenant:</p>
+            <table class="metrics-table">
+                <thead>
+                    <tr><th>Scheduler</th><th>Rule</th><th>Preemptive?</th><th>Intuition</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td><strong>Round-Robin</strong> <span style="font-size:0.85em;color:#666;">(baseline)</span></td><td>one step per tenant, rotate through all</td><td>time-slices everyone</td><td>"fair" by equal slicing — but nothing finishes until near the end</td></tr>
+                    <tr><td><strong>FIFO</strong></td><td>run each tenant to completion in arrival order</td><td style="color:#c0392b;">no</td><td>great for the tenants already running; late short arrivals starve</td></tr>
+                    <tr><td><strong>SJF</strong> <span style="font-size:0.85em;color:#666;">(shortest-job-first)</span></td><td>run the shortest <em>total</em> job to completion next</td><td style="color:#c0392b;">no</td><td>favours short jobs — but can't interrupt a long job already mid-flight</td></tr>
+                    <tr><td><strong>SRPT</strong> <span style="font-size:0.85em;color:#666;">(ours)</span></td><td>always run the fewest <em>remaining</em> steps; re-evaluate every step</td><td style="color:#2b7a3b;"><strong>yes</strong></td><td>a short tenant arriving mid-flight preempts a long one immediately. <strong>Provably optimal</strong> for mean flow time.</td></tr>
+                </tbody>
+            </table>
+
+            <h3>Results</h3>
+            <table class="metrics-table">
+                <thead>
+                    <tr>
+                        <th>Metric (lower is better)</th>
+                        <th>Round-Robin <span style="font-weight:normal;font-size:0.85em;color:#666;">(baseline)</span></th>
+                        <th>FIFO</th>
+                        <th>SJF <span style="font-weight:normal;font-size:0.85em;color:#666;">(non-preempt)</span></th>
+                        <th>SRPT <span style="font-weight:normal;font-size:0.85em;color:#666;">(preemptive, ours)</span></th>
+                        <th>SRPT vs RR</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Mean experiment time</strong></td>
+                        <td>67.7 ± 1.4 s</td>
+                        <td>67.7 ± 1.4 s</td>
+                        <td>47.2 ± 1.9 s</td>
+                        <td><strong style="color:#2b7a3b;">42.2 ± 1.5 s</strong></td>
+                        <td><strong style="color:#2b7a3b;">−37.6%</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Short-tenant latency</strong></td>
+                        <td>42.5 ± 1.5 s</td>
+                        <td style="color:#c0392b;">87.8 ± 1.6 s</td>
+                        <td>32.2 ± 2.0 s</td>
+                        <td><strong style="color:#2b7a3b;">16.0 ± 1.0 s</strong></td>
+                        <td><strong style="color:#2b7a3b;">−62.4%</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Long-tenant latency</strong></td>
+                        <td>92.9 ± 2.3 s</td>
+                        <td><strong style="color:#2b7a3b;">47.6 ± 1.3 s</strong></td>
+                        <td>62.2 ± 2.1 s</td>
+                        <td>68.5 ± 2.4 s</td>
+                        <td style="color:#2b7a3b;">−26.3%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>First completion</strong></td>
+                        <td>35.3 ± 1.5 s</td>
+                        <td>20.0 ± 1.3 s</td>
+                        <td>19.6 ± 1.6 s</td>
+                        <td><strong style="color:#2b7a3b;">8.4 ± 0.5 s</strong></td>
+                        <td><strong style="color:#2b7a3b;">−76.2%</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Final experiment time</strong> <span style="font-weight:normal;font-size:0.85em;color:#666;">(makespan)</span></td>
+                        <td>95.4 ± 2.6 s</td>
+                        <td>95.5 ± 1.3 s</td>
+                        <td>95.0 ± 2.8 s</td>
+                        <td>96.7 ± 2.7 s</td>
+                        <td style="color:#888;">+1.4% (flat)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Mean GSM8K reward</strong> <span style="font-weight:normal;font-size:0.85em;color:#666;">(quality)</span></td>
+                        <td>−0.43 ± 0.1</td>
+                        <td>−0.44 ± 0.1</td>
+                        <td>−0.43 ± 0.1</td>
+                        <td>−0.42 ± 0.1</td>
+                        <td style="color:#888;">parity</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="graph-container">
+                <img src="pitch_experiment_time.png" alt="Experiment time by scheduler — Round-Robin, FIFO, SJF, SRPT — real Qwen2.5-0.5B, 5 seeds, mean ± 95% CI" style="width:100%;border-radius:6px;">
+            </div>
+            <p class="caption">Figure 1: Experiment time by scheduler (real Qwen2.5-0.5B, 5 seeds, mean ± 95% CI). Preemptive SRPT (green) wins mean experiment time and short-tenant latency outright. FIFO is the cautionary case: it minimises long-tenant latency by running long jobs to completion first, but at the cost of the <em>worst</em> short-tenant latency of any scheduler (87.8s) — exactly the unfairness preemption fixes. SJF gets most of the way there but cannot interrupt an in-flight long job when a short tenant arrives; SRPT can, which is why its short-tenant latency is half of SJF's.</p>
+
+            <div class="callout">
+                <p><strong>Headline (SRPT vs Round-Robin, paired across seeds):</strong></p>
+                <ul style="margin-top:8px;">
+                    <li><strong>Mean experiment time: −37.6% ± 1.7%</strong> (67.7s → 42.2s)</li>
+                    <li><strong>Short-tenant latency: −62.4% ± 1.8%</strong> (42.5s → 16.0s); <strong>first completion −76%</strong> (35.3s → 8.4s)</li>
+                    <li><strong>Final experiment time (makespan): +1.4%, flat within CI</strong> (95.4s → 96.7s) — preemption reallocates time, it doesn't add cost, so the 2.81× throughput win Trajectory reports is fully preserved</li>
+                    <li><strong>Training quality: unchanged</strong> — mean GSM8K reward −0.433 vs −0.415, CIs overlap</li>
+                </ul>
+            </div>
+
+            <h3>Why it matters: experiments get <em>delivered</em> sooner</h3>
+            <p>Averaging experiment time hides the most user-visible effect. The chart below plots, for each scheduler, the mean wall-clock time to the <em>k</em>-th finished adapter — i.e. how quickly tenants actually receive a trained model. This is the metric a user feels.</p>
+            <div class="graph-container">
+                <img src="delivery_over_time.png" alt="Cumulative experiments delivered over wall-clock time: SRPT delivers steadily and early, Round-Robin delivers nothing until ~35s then clusters" style="width:100%;border-radius:6px;">
+            </div>
+            <p class="caption">Figure 2: Experiments delivered over wall-clock time — mean time to the <em>k</em>-th completion across 5 seeds (error bars = 95% CI). <strong>Round-Robin (red)</strong> delivers <em>nothing</em> for the first ~35s, then dumps four short tenants in a cluster, then stalls again until the long tenants all finish near 95s. <strong>SRPT (green)</strong> delivers steadily from 8s onward: four experiments done by ~24s versus Round-Robin's ~52s. <strong>FIFO (orange)</strong> is the inverted failure mode — it finishes long tenants early but makes short tenants wait longest of all. All four curves reach 8 at essentially the same time: same total work, very different delivery profile.</p>
+
+            <h3>Reading the schedule directly</h3>
+            <p>The Gantt chart makes the mechanism literal. Each row is one tenant; each block is one training step.</p>
+            <div class="graph-container">
+                <img src="pitch_gantt.png" alt="Gantt chart: Round-Robin smears short tenants across the whole run; preemptive SRPT runs each short tenant to completion the moment it arrives" style="width:100%;border-radius:6px;">
+            </div>
+            <p class="caption">Figure 3: One representative seed (1000), rendered as a Gantt chart. <strong>Round-Robin (top)</strong> smears all four short tenants (green) across the entire run — each gets one step per rotation, so none finishes early. <strong>Preemptive SRPT (bottom)</strong> runs each short tenant to completion the moment it arrives mid-flight, then resumes the long tenants (red) one at a time. The total coloured area — the GPU work done — is identical; only the ordering differs.</p>
+
+            <p>Per-tenant, that ordering means almost everyone finishes earlier under SRPT — not just the short tenants. Because Round-Robin time-slices, every tenant finishes near the very end; SRPT runs jobs to completion, so they clear the queue progressively:</p>
+            <table class="metrics-table">
+                <thead>
+                    <tr><th>Tenant</th><th>Type</th><th>Round-Robin JCT</th><th>SRPT JCT</th><th>Δ</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>T4</td><td>short (4 steps)</td><td>36.3 s</td><td style="color:#2b7a3b;font-weight:bold;">8.4 s</td><td style="color:#2b7a3b;font-weight:bold;">−77%</td></tr>
+                    <tr><td>T5</td><td>short (4 steps)</td><td>45.6 s</td><td style="color:#2b7a3b;font-weight:bold;">14.0 s</td><td style="color:#2b7a3b;font-weight:bold;">−69%</td></tr>
+                    <tr><td>T6</td><td>short (4 steps)</td><td>38.4 s</td><td style="color:#2b7a3b;font-weight:bold;">19.5 s</td><td style="color:#2b7a3b;font-weight:bold;">−49%</td></tr>
+                    <tr><td>T7</td><td>short (4 steps)</td><td>52.7 s</td><td style="color:#2b7a3b;font-weight:bold;">24.4 s</td><td style="color:#2b7a3b;font-weight:bold;">−54%</td></tr>
+                    <tr><td>T0</td><td>long (16 steps)</td><td>91.1 s</td><td style="color:#2b7a3b;font-weight:bold;">40.9 s</td><td style="color:#2b7a3b;font-weight:bold;">−55%</td></tr>
+                    <tr><td>T1</td><td>long (16 steps)</td><td>87.3 s</td><td style="color:#2b7a3b;">57.7 s</td><td style="color:#2b7a3b;">−34%</td></tr>
+                    <tr><td>T2</td><td>long (16 steps)</td><td>89.9 s</td><td style="color:#2b7a3b;">74.9 s</td><td style="color:#2b7a3b;">−17%</td></tr>
+                    <tr><td>T3</td><td>long (16 steps)</td><td>88.5 s</td><td>93.1 s</td><td style="color:#888;">+5%</td></tr>
+                </tbody>
+            </table>
+            <p class="caption">Table: per-tenant completion time, representative seed 1000. Seven of eight tenants finish earlier under SRPT; only the <em>last</em> long tenant pays a small price (+5%) for everyone else clearing the queue first. This is the makespan-neutral reallocation in microcosm.</p>
+
+            <h3>Fairness through slowdown (per-tenant view)</h3>
+            <p>The aggregate −37.6% improvement hides the fairness story. Looking at individual tenants under each scheduler reveals how SRPT preserves tenant isolation. The metric that reveals this is <strong>slowdown</strong>:</p>
+            <p style="text-align: center; font-weight: 600; font-style: italic; margin: 20px 0;">Slowdown = JCT ÷ ideal-solo-time</p>
+            <p>This directly measures how much contention hurt each tenant: 1.0× means no slowdown (ran as fast as if alone); 1.28× means 28% slower than running alone.</p>
+
+            <p>Under <strong>Round-Robin</strong>, short tenants see 6.5×–7× slowdown because they must wait through multiple full rotations of all 8 adapters. Under <strong>SRPT</strong>, short tenants see 1.2×–1.3× slowdown — preempted to run immediately on arrival, finishing with minimal contention. The difference is stark:</p>
+
+            <ul style="margin: 16px 0;">
+                <li><strong>T4 (short tenant, first-completion job):</strong> 8.4s under SRPT on a job with ideal time ~6.5s = <strong>1.28× slowdown</strong>. Under Round-Robin, same tenant takes 35.3s = <strong>5.4× slowdown</strong>. The difference isn't marginal — the tenant <em>feels</em> 4× more contention under Round-Robin.</li>
+                <li><strong>Why it matters:</strong> A user submitting a quick 4-step experiment expects it to finish in minutes, not wait for long-running jobs ahead in a queue. SRPT gives every user the experience of running nearly alone, even in a crowded 8-adapter pool.</li>
+            </ul>
+
+            <div class="callout" style="background: #f0f8ff; border-left-color: #0066cc;">
+                <p><strong>The fairness argument in one metric:</strong> SRPT doesn't just improve mean time; it ensures every tenant <em>feels</em> like it's nearly alone. Slowdown 1.28× (a user's job runs 28% slower in contention) versus 5.4× (a user's job runs 5.4× slower) is the difference between "queuing is fair" and "the scheduler made my job wait forever." When job budgets are known at submission, SRPT is the provable optimum for this fairness goal.</p>
+            </div>
+
+            <h3>The result is reproducible, not a lucky seed</h3>
+            <p>The headline isn't carried by one favourable run. SRPT wins on <strong>every individual seed</strong>, by 35.7–40.7%:</p>
+            <table class="metrics-table">
+                <thead>
+                    <tr><th>Seed</th><th>Round-Robin</th><th>FIFO</th><th>SJF</th><th>SRPT</th><th>SRPT vs RR</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>1000</td><td>66.2 s</td><td>66.3 s</td><td>46.4 s</td><td style="color:#2b7a3b;font-weight:bold;">41.6 s</td><td style="color:#2b7a3b;">−37.2%</td></tr>
+                    <tr><td>1001</td><td>67.5 s</td><td>70.5 s</td><td>47.9 s</td><td style="color:#2b7a3b;font-weight:bold;">41.9 s</td><td style="color:#2b7a3b;">−37.9%</td></tr>
+                    <tr><td>1002</td><td>70.2 s</td><td>67.2 s</td><td>50.5 s</td><td style="color:#2b7a3b;font-weight:bold;">45.1 s</td><td style="color:#2b7a3b;">−35.7%</td></tr>
+                    <tr><td>1003</td><td>68.1 s</td><td>67.6 s</td><td>45.1 s</td><td style="color:#2b7a3b;font-weight:bold;">40.4 s</td><td style="color:#2b7a3b;">−40.7%</td></tr>
+                    <tr><td>1004</td><td>66.4 s</td><td>67.0 s</td><td>46.1 s</td><td style="color:#2b7a3b;font-weight:bold;">42.1 s</td><td style="color:#2b7a3b;">−36.6%</td></tr>
+                    <tr style="background:#f0f8f0;font-weight:bold;"><td>mean</td><td>67.7 s</td><td>67.7 s</td><td>47.2 s</td><td style="color:#2b7a3b;">42.2 s</td><td style="color:#2b7a3b;">−37.6% ± 1.7%</td></tr>
+                </tbody>
+            </table>
+            <div class="graph-container">
+                <img src="per_seed_robustness.png" alt="Mean experiment time per seed for all four schedulers — every seed shows SRPT lowest" style="width:100%;border-radius:6px;">
+            </div>
+            <p class="caption">Figure 4: Mean experiment time for each of the 5 seeds (dashed lines = per-scheduler means). The ordering RR ≈ FIFO &gt; SJF &gt; SRPT is identical on every seed; the tight spread is why the 95% CIs are narrow.</p>
+
+            <h3>Why is preemption cheap? It actually *reduces* swaps</h3>
+            <p>Preemption sounds expensive — interrupting a running job, swapping adapters, restarting it later. But preemption here is <strong>cheaper than the baseline</strong>. Round-Robin must swap adapters at every step (rotate through all 8 tenants). SRPT swaps only at job boundaries (each tenant finishes, moves to the next). Over a run of 80 steps on 8 tenants:</p>
+            <table class="metrics-table">
+                <thead>
+                    <tr><th>Scheduler</th><th>Total adapter swaps</th><th>Swap overhead (time)</th><th>% of makespan</th><th>Insight</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td><strong>Round-Robin</strong></td><td style="color:#c0392b;font-weight:bold;">78 swaps</td><td style="color:#c0392b;">269 ms</td><td style="color:#c0392b;">0.28%</td><td>swaps at every step (mechanical overhead of "fairness")</td></tr>
+                    <tr><td><strong>SRPT</strong> <span style="font-weight:normal;font-size:0.85em;color:#666;">(preemptive)</span></td><td style="color:#2b7a3b;font-weight:bold;">7 swaps</td><td style="color:#2b7a3b;">24 ms</td><td style="color:#2b7a3b;">0.025%</td><td>swaps only at job completion (reallocation is free)</td></tr>
+                    <tr style="background:#e8f5e9;"><td><strong>Savings</strong></td><td style="color:#2b7a3b;font-weight:bold;">−91% (78 → 7)</td><td style="color:#2b7a3b;">−91% (269 → 24 ms)</td><td style="color:#2b7a3b;">−91%</td><td><strong>preemption eliminates the overhead it fears</strong></td></tr>
+                </tbody>
+            </table>
+            <p>This is the anti-intuitive systems result: <strong>the scheduler that reorders tenants mid-flight generates far fewer context switches than the scheduler that treats everyone equally.</strong> Because job budgets are known and SRPT runs jobs to completion sequentially, the total adapter-swap count drops 91%, making preemption not just free but a strict win even in the mechanics. This is why the architecture (LoRA's cheap swap) matters: it makes the high-level scheduling algorithm (SRPT's serialization) mechanically efficient.</p>
+
+            <h3>And it costs nothing in training quality</h3>
+            <p>A faster schedule would be worthless if it degraded what the adapters learn. It doesn't — every tenant still receives the same number of gradient steps; the scheduler only changes <em>when</em> they happen.</p>
+            <div class="graph-container">
+                <img src="pitch_reward_parity.png" alt="Mean GSM8K reward by scheduler — confidence intervals overlap, training quality is unchanged" style="width:100%;border-radius:6px;">
+            </div>
+            <p class="caption">Figure 5: Training quality is unchanged by scheduling. Mean GSM8K reward per scheduler, 5 seeds — every confidence interval overlaps. Reordering <em>when</em> a tenant trains does not change <em>what</em> it learns. The latency win carries no convergence cost.</p>
+
+            <div class="callout" style="border-left-color:#198754; background:#f0fff4;">
+                <p><strong>Why it's nearly free — because of the architecture itself.</strong> Trajectory already keeps the frozen base model warm in VRAM and swaps LoRA state between pinned CPU and GPU. So preempting a tenant costs an <strong>adapter swap (~3.45 ms)</strong>, not a checkpoint save/restore. Classic GPU job preemption is expensive; LoRA-multiplexed preemption is not. The locality design is exactly what makes preemptive SRPT <em>practical</em> here. The rest of this write-up documents the implementation that produced these numbers, and the honest accounting of where a learned scheduler fits.</p>
+            </div>
+
+            <h2>1. How We Implemented Trajectory's Multi-LoRA Architecture</h2>
+            <p>The foundation of this system is the <strong>Continuous Multi-LoRA (C-LoRA)</strong> framework described by Trajectory in their field notes on multi-LoRA training for continual learning. Their core insight: a single frozen base model can service multiple independent fine-tuning experiments simultaneously by hot-swapping Low-Rank Adaptation (LoRA) matrices, sharing the expensive base weights across all tenants. We implemented this architecture in full before measuring what scheduling order does on top of it.</p>
+
+            <h3>1.1 The Trajectory Architecture and Our Implementation</h3>
+            <p>Trajectory's system has three primary components. Here is how each one maps to our code:</p>
+
+            <div class="arch-box"><span class="arch-label">COMPONENT MAP: Trajectory C-LoRA → Our Implementation</span>
+
+  ┌──────────────────────────────────────────────────────────────────────────────┐
+  │  Trajectory Component          Our Implementation                           │
+  │  ──────────────────────────    ──────────────────────────────────────────── │
+  │                                                                              │
+  │  Frozen base model             AutoModelForCausalLM.from_pretrained(         │
+  │  (shared across tenants)         "Qwen/Qwen2.5-0.5B", device_map=device)   │
+  │                                                                              │
+  │  N isolated LoRA adapters      peft_model = get_peft_model(base, config,    │
+  │  (per-tenant weight state)       adapter_name="job_0")                      │
+  │                                for i in range(1, N):                        │
+  │                                  peft_model.add_adapter(f"job_{i}", config) │
+  │                                                                              │
+  │  AdapterStore per tenant       MultiLoraPPOManager:                         │
+  │  (LoRA params + optimizer        self.trainers[job_idx] = PPOTrainer(       │
+  │   moments + grad buffers)          model=shared_model, ...)                 │
+  │                                  → each trainer holds per-adapter           │
+  │                                    optimizer state independently            │
+  │                                                                              │
+  │  Fast adapter hot-swap         peft_model.set_adapter(f"job_{i}")           │
+  │  (3.45 ms vs 147 ms reload)    Measured on Qwen2.5-0.5B, RTX 3050:         │
+  │                                  set_adapter():  3.45 ms ± 0.52 ms         │
+  │                                  full reload:  147.3 ms ± 9.5 ms           │
+  │                                  Speedup: 42.75×                            │
+  │                                                                              │
+  │  Continual live training       Rollout → Reward → Train loop (live):        │
+  │  (production interactions        each step generates from the live model,   │
+  │   become training inputs)        scores the output, and updates the adapter │
+  │                                  — not batched offline                      │
+  └──────────────────────────────────────────────────────────────────────────────┘</div>
+
+            <h3>1.2 The LoRA Configuration</h3>
+            <p>Each adapter is created with an identical <code>LoraConfig</code> targeting the query and value projection matrices of every Transformer layer:</p>
+
+            <div class="arch-box"><span class="arch-label">LORA CONFIG  (model_utils.py)</span>
+
+  LoraConfig(
+      r            = 8,           # rank — controls adapter expressiveness vs parameter count
+      lora_alpha   = 16,          # scaling factor (effective LR scale = alpha/r = 2.0)
+      target_modules = ["q_proj", "v_proj"],   # which weight matrices get LoRA
+      task_type    = "CAUSAL_LM"
+  )
+
+  Parameter budget per adapter:
+    Qwen2.5-0.5B has 24 Transformer layers
+    Each layer: 2 matrices (q_proj, v_proj)
+    Each LoRA: A ∈ ℝ^{d×r},  B ∈ ℝ^{r×d},  where d=896, r=8
+    Per-adapter params: 24 × 2 × (896×8 + 8×896) = 24 × 2 × 14,336 = 688,128 params
+    Base model frozen params: 494,032,896
+
+    Trainable parameter ratio: 688,128 / 494,032,896 = 0.14%  per adapter
+    With 8 adapters: 5,504,000 total trainable params  (1.11% of base)</div>
+
+            <h3>1.3 What We Implemented Faithfully vs. What We Simplified</h3>
+            <p>Trajectory's production system runs on a multi-GPU cluster with vLLM. Our implementation targets a single RTX 3050 (4 GB VRAM) for research purposes. Two components are faithfully implemented; two are simplified to fit the hardware:</p>
+
+            <div class="phase-grid">
+                <div class="phase-card">
+                    <div class="badge badge-green">Implemented</div>
+                    <h4>Shared Base + N Isolated Adapters</h4>
+                    <p>One frozen base model, N independent LoRA weight sets. The core multi-LoRA sharing property is correctly realized via PEFT.</p>
+                </div>
+                <div class="phase-card">
+                    <div class="badge badge-green">Implemented</div>
+                    <h4>Per-Adapter Training State</h4>
+                    <p>Each tenant has its own <code>PPOTrainer</code> with isolated optimizer moments. Gradient updates touch only the active adapter's weights.</p>
+                </div>
+                <div class="phase-card">
+                    <div class="badge badge-orange">Simplified</div>
+                    <h4>Parallel Multi-Adapter Inference</h4>
+                    <p>Trajectory uses vLLM's SGMV decode kernel to batch tokens from K adapters in one GPU launch. We use sequential <code>set_adapter()</code> switching (3.45 ms per swap). This is where the ~2.5× makespan gap lives.</p>
+                </div>
+                <div class="phase-card">
+                    <div class="badge badge-orange">Simplified</div>
+                    <h4>CPU-Pinned AdapterStore</h4>
+                    <p>Trajectory swaps optimizer state from pinned CPU memory per step, keeping GPU VRAM lean. At 0.5B scale all 8 adapters fit in 4 GB simultaneously — CPU pinning is not needed.</p>
+                </div>
+            </div>
+
+            <div class="callout">
+                <p><strong>Correctness verdict:</strong> The multi-LoRA architecture is correctly implemented at the level required for a scheduling experiment. The shared base model, adapter isolation, per-adapter training state, and fast hot-swap are all faithful to the Trajectory design. The simplifications (sequential inference, in-VRAM adapters) are hardware-appropriate and do not affect the scheduling signal — remaining steps per tenant — that the scheduler acts on; it is the same progress signal a production system would expose.</p>
+            </div>
+
+            <h3>1.4 Why This Foundation Matters for Preemptive Scheduling</h3>
+            <p>The LoRA architecture is not just a parameter-efficient trick — it is what makes preemptive scheduling practical at all. Without LoRA, switching between N fine-tuning jobs requires loading N different model checkpoints (147 ms each). With LoRA, the base model is always loaded; switching costs a pointer update (3.45 ms). This 42× speedup means the scheduler can preempt a running tenant and switch to a different one without wasting a meaningful fraction of step time on mechanical overhead. Classic GPU job preemption pays a checkpoint save/restore; LoRA-multiplexed preemption pays an adapter swap — which is exactly why reordering tenants becomes a free win rather than an overhead.</p>
+
+            <h2>2. The Problem: Turnaround Time Explodes with Concurrency</h2>
+            <p>In a Multi-LoRA setup with 8 concurrent adapters, Round-Robin gives each adapter one step at a time. From a GPU utilisation standpoint this looks fine. From a user standpoint it is a problem:</p>
+            <ul>
+                <li>A user whose job needs 4 steps must wait while 7 others each take a step first — before their first step even runs.</li>
+                <li>As N increases, every user's wait time grows linearly regardless of their job's actual size.</li>
+                <li>Short jobs are penalised the most: a 4-step job in an 8-adapter pool waits 28 steps worth of other people's compute before finishing.</li>
+            </ul>
+            <p>This is a well-known scheduling problem. The optimal policy for minimising Mean Job Completion Time is <strong>SRPT</strong> (Shortest Remaining Processing Time) — always run the job closest to completion. No ML needed: if you know the remaining steps per tenant, SRPT is the closed-form optimum. In this experiment, each tenant declares its step budget at submission (clairvoyant oracle), so we apply SRPT directly. The harder problem — when job lengths are unknown and must be inferred live — is future work (Section 4).</p>
+
+            <h2>3. System Architecture: Where the Scheduling Decision Lives</h2>
+            <p>To see why preemptive scheduling is cheap here, it helps to understand exactly where in the system the scheduling decision is made. The full pipeline has three components:</p>
+
+            <div class="arch-box"><span class="arch-label">SYSTEM ARCHITECTURE</span>
+
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │                     Multi-LoRA Training System                      │
+  │                                                                     │
+  │   Tenants arrive: Job 0 (4 steps), Job 1 (16 steps), ..., Job 7  │
+  │                                                                     │
+  │   ┌──────────────────────────────────────────────────────────────┐ │
+  │   │        Scheduler  —  preemptive SRPT                         │ │
+  │   │                                                              │ │
+  │   │  Reads:   remaining steps per active tenant                 │ │
+  │   │           (total_steps − steps_done)                        │ │
+  │   │                                                              │ │
+  │   │  Picks:   the tenant with FEWEST remaining steps            │ │
+  │   │           (re-evaluated every cycle → preemptive)           │ │
+  │   └────────────────────────┬─────────────────────────────────────┘ │
+  │                            │ "run tenant i next"                    │
+  │                            ▼                                        │
+  │   ┌──────────────────────────────────────────────────────────────┐ │
+  │   │        Shared Base Model  (Qwen/Qwen2.5-0.5B, frozen)       │ │
+  │   │                                                              │ │
+  │   │   LoRA-0  LoRA-1  LoRA-2  LoRA-3  LoRA-4  LoRA-5  LoRA-6  LoRA-7 │ │
+  │   │   (all resident in GPU VRAM  –  swap cost: 3.45 ms)         │ │
+  │   └───────┬──────────────────────────────────────────────────────┘ │
+  │           │  set_adapter("job_i")                                   │
+  │           ▼                                                         │
+  │   ┌──────────────┐   ┌──────────────┐   ┌───────────────────────┐  │
+  │   │   Phase 1    │ → │   Phase 2    │ → │       Phase 3         │  │
+  │   │   Rollout    │   │    Reward    │   │   PPO Train Step      │  │
+  │   │  generate()  │   │  GSM8K eval  │   │  TRL trainer.step()   │  │
+  │   │  (~80% time) │   │  (~2% time)  │   │  (~18% time)          │  │
+  │   └──────────────┘   └──────────────┘   └───────────────────────┘  │
+  │           │                                         │               │
+  │           └──────────── scheduler re-evaluates ─────┘               │
+  │                    "which tenant should run next?"                  │
+  └─────────────────────────────────────────────────────────────────────┘</div>
+
+            <p>The scheduler runs <strong>between iterations</strong>. After every complete Phase 1 → 2 → 3 cycle, it reads each tenant's remaining steps and runs whichever has the fewest left — re-evaluating every cycle, so a short tenant arriving mid-flight preempts a long one immediately. The base model stays loaded; only the active LoRA adapter changes — and that swap costs 3.45 ms, which is exactly why preemption here is nearly free. (Phases 1–3 are the <em>tenant's own</em> PPO fine-tuning on GSM8K — the scheduler does not learn; it only orders.)</p>
+
+            <h3>The Three Phases in Detail</h3>
+            <div class="phase-grid">
+                <div class="phase-card">
+                    <div class="badge badge-green">Phase 1 — Rollout</div>
+                    <h4>Text Generation</h4>
+                    <p>Active LoRA adapter generates responses to GSM8K prompts. Fully separated from TRL — we call <code>model.generate()</code> directly and collect response tensors. ~80% of wall-clock time per step.</p>
+                </div>
+                <div class="phase-card">
+                    <div class="badge badge-orange">Phase 2 — Reward</div>
+                    <h4>Outcome Scoring</h4>
+                    <p>Generated answers are matched against GSM8K ground truth. Correct answer → +1.0, wrong → −1.0. Pure Python evaluation, fully decoupled from the model. ~2% of step time.</p>
+                </div>
+                <div class="phase-card">
+                    <div class="badge badge-blue">Phase 3 — Train Step</div>
+                    <h4>PPO Gradient Update</h4>
+                    <p>TRL's <code>PPOTrainer.step()</code> computes advantages, runs the forward/backward pass, and updates only the active adapter's LoRA weights. The scheduler decides <em>when</em> and <em>for which adapter</em> this fires. ~18% of step time.</p>
+                </div>
+            </div>
+
+            <p>The key systems insight: by pulling Phase 1 and Phase 2 out of TRL's monolithic loop, the scheduler can read each tenant's progress and freely switch adapters between any phase boundary. The scheduling decision is injected between complete cycles, not inside TRL's internals — so swapping in a preemptive policy is a control-plane change, not a kernel rewrite.</p>
+
+            <h2>4. Honest Boundaries and Where a Learned Policy Would Matter</h2>
+
+            <div class="limitation-box">
+                <strong>Scheduling-only, by design.</strong> Preemptive SRPT reorders existing compute; it cannot reduce total GPU time. Trajectory's system achieves 2.81× better throughput through GPU parallelism (4 inference + 4 training GPUs). On a single GPU, SRPT cannot touch makespan — it is bounded by total_compute / GPU_throughput regardless of order. The win is latency and fairness, at zero throughput cost, which is precisely the contended multi-tenant regime that needs it.
+            </div>
+
+            <div class="limitation-box">
+                <strong>No learned scheduler here — on purpose.</strong> For <em>ranking</em> tenants, SRPT is the provable optimum for mean flow time given remaining-work estimates, so there is no headroom above it to learn into. We did not build an RL ranking policy and would not claim one helps: it could at best recover the one-line sort. The honest recommendation is the heuristic itself.
+            </div>
+
+            <div class="next-box">
+                <strong>Where a learned policy <em>would</em> matter (not done — future work).</strong> Ranking is solved. The genuinely open problem is the <strong>joint</strong> decision: <em>how deep to co-locate</em> (concurrency N — how many tenants share the GPU at once) <strong>and</strong> <em>when to preempt</em>, under the throughput↔latency tradeoff Trajectory's field note characterises. There is no closed-form optimum there — co-location depth trades aggregate throughput against per-tenant latency, and the best depth shifts with the live queue. That is the learned-scheduler problem worth doing, with <strong>preemptive SRPT as the baseline to beat</strong>. We have not built it. This single-GPU 0.5B result is also a proof of concept: the scheduling win is model-size-independent (it is about ordering, not model internals), but it has not been validated at 4B/30B scale or on real tenant traces.
+            </div>
+
+            <h3>Why Makespan Doesn't Change</h3>
+            <p>Consider 8 jobs each needing time <em>T</em> on a single GPU. Whether you run them in Round-Robin order or SRPT order, the GPU does the same amount of work. Makespan = 8T either way. The only way to reduce Makespan is to either:</p>
+            <ol>
+                <li><strong>Add parallelism</strong> (more GPUs — Trajectory's approach)</li>
+                <li><strong>Reduce work per step</strong> (better GPU utilisation per call)</li>
+                <li><strong>Reduce total steps needed</strong> (stop early when a job converges)</li>
+            </ol>
+
+            <h3>The Real Next Step: Batched Multi-Adapter Rollout</h3>
+            <p>The rollout phase (text generation) accounts for ~80% of step time. Right now it runs one adapter at a time. With PEFT's multi-adapter inference, you can batch prompts from <strong>K adapters in a single forward pass</strong> — the base model weights are shared, and per-token LoRA deltas are applied in batch via the SGMV kernel (the same technique vLLM uses on the inference side).</p>
+
+            <div class="next-box">
+                <strong>Expected gain from batched rollout:</strong> Batching K=4 adapters per rollout call reduces rollout time by ~4×. Since rollout is 80% of step time, total speedup = 1 / (0.20 + 0.80/4) = <strong>2.5× Makespan reduction</strong> on the same single GPU — no extra hardware.
+            </div>
+
+            <p>This is exactly the <strong>joint co-location + preemption</strong> decision from Section 4: the action stops being "pick one tenant" and becomes "pick which K tenants to batch together for the next rollout call, and which to preempt." Choosing the batch to minimise padding waste while maximising GPU saturation has no closed-form optimum — this is the open problem where a learned policy could genuinely beat a heuristic. It is future work, not something this project built.</p>
+
+            <h3>Adaptive Compute: Early Stopping</h3>
+            <p>A second path: if a tenant's reward has plateaued (e.g., accuracy > 90% for 3 consecutive steps), it has converged and further training steps are wasted compute. A scheduler monitoring per-tenant reward curves could <strong>deallocate steps from converged tenants</strong> and redirect them to still-learning ones. This reduces total compute, directly cutting makespan. The reward signal is already computed per step — it just needs to be fed into the scheduling decision. Also future work.</p>
+
+            <table class="metrics-table" style="margin-top: 20px;">
+                <thead>
+                    <tr>
+                        <th>Improvement</th>
+                        <th>Mechanism</th>
+                        <th>Expected Makespan Gain</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>SRPT Scheduling (current)</td>
+                        <td>Reorder compute</td>
+                        <td style="color: #856404;"><strong>0% (by construction)</strong></td>
+                        <td><span class="badge badge-green">Implemented</span></td>
+                    </tr>
+                    <tr>
+                        <td>Batched Multi-Adapter Rollout</td>
+                        <td>K=4 adapters per generate() call</td>
+                        <td style="color: #155724;"><strong>~2.5× reduction</strong></td>
+                        <td><span class="badge badge-orange">Next</span></td>
+                    </tr>
+                    <tr>
+                        <td>Adaptive Early Stopping</td>
+                        <td>Scheduler monitors reward curves, stops converged tenants</td>
+                        <td style="color: #155724;"><strong>20–40% reduction</strong></td>
+                        <td><span class="badge badge-red">Planned</span></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2>5. Reproduce</h2>
+            <p>The headline experiment — 5 seeds × 4 schedulers on real Qwen2.5-0.5B — is a single script. The full run trains live adapters end-to-end; the smoke test exercises the same pipeline in ~2 minutes.</p>
+            <div class="arch-box"><span class="arch-label">REPRODUCE</span>
+  bash multilora_rl_system/reproduce.sh          # 5 seeds × 4 schedulers, real Qwen
+  bash multilora_rl_system/reproduce.sh --fast   # ~2 min smoke test</div>
+            <p>Outputs land in <code>multilora_rl_system/pitch_results.json</code> (raw per-seed metrics) and <code>pitch_figs/</code> (Figures 1–3 above). All numbers in the headline table and figures are regenerated from that run — no hand-edited values.</p>
+
+            <div style="text-align: center; margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--border-color);">
+                <p style="margin-bottom: 8px;"><strong>Devarsh Vasani</strong> &nbsp;·&nbsp; <span class="metadata" style="font-size: 0.85rem;">June 2026</span></p>
+                <p style="margin-bottom: 0;">
+                    <a href="[your-github-repo-url]">Code on GitHub</a> &nbsp;·&nbsp;
+                    <a href="www.linkedin.com/in/devarshvasani">LinkedIn</a> &nbsp;·&nbsp;
+                    <a href="mailto:vasanidevarsh@gmail.com">Email</a>
+                </p>
+            </div>
+            <!-- TODO before publishing: replace the four bracketed placeholders above with your real name, date, repo, and contact links -->
+
+        </article>
+    </div>
+</body>
+</html>

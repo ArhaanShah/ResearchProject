@@ -1,7 +1,4 @@
-Metric,Unit,Pollux (Mean),Pollux (StdDev),FIFO (Mean),FIFO (StdDev)
-Num Completed,jobs,3.20,1.48,4.80,3.56
-Avg Jct,seconds,4.12,0.93,5.76,1.46
-P50 Jct,seconds,4.30,1.64,6.30,3.83
-P99 Jct,seconds,5.50,0.00,9.10,3.13
-Cluster Goodput,samples/sec,244.61,50.39,209.55,32.20
-Total Samples,samples,1761176.98,362785.19,1508766.20,231808.13
+Metric,Unit,RL (Mean),RL (StdDev),FCFS (Mean),FCFS (StdDev),SJF (Mean),SJF (StdDev),SJF-BSBF (Mean),SJF-BSBF (StdDev)
+Num Completed,jobs,100.00,0.00,100.00,0.00,100.00,0.00,100.00,0.00
+Avg Jct,seconds,1926.22,377.30,3828.18,567.39,3825.94,568.21,2368.37,418.63
+Makespan,seconds,15568.51,1088.35,15949.89,1103.22,15948.33,1103.56,13656.08,903.70

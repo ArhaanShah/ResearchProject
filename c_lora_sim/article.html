@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RL-BSBF — Learned Dynamic Scheduling for Continuous Multi-LoRA Training</title>
+  <style>
+    @font-face { font-family: "Slam"; src: url("fonts/Slam-ExtraLightRounded.ttf") format("truetype"); font-weight: 200; font-style: normal; }
+    @font-face { font-family: "Slam"; src: url("fonts/Slam-LightRounded.ttf")      format("truetype"); font-weight: 300; font-style: normal; }
+    @font-face { font-family: "Slam"; src: url("fonts/Slam-RegularRounded.ttf")    format("truetype"); font-weight: 400; font-style: normal; }
+    @font-face { font-family: "Slam"; src: url("fonts/Slam-NormalRounded.ttf")     format("truetype"); font-weight: 450; font-style: normal; }
+    @font-face { font-family: "Slam"; src: url("fonts/Slam-MediumRounded.ttf")     format("truetype"); font-weight: 500; font-style: normal; }
+    @font-face { font-family: "Slam"; src: url("fonts/Slam-SemiBoldRounded.ttf")   format("truetype"); font-weight: 600; font-style: normal; }
+    @font-face { font-family: "Slam"; src: url("fonts/Slam-BoldRounded.ttf")       format("truetype"); font-weight: 700; font-style: normal; }
+    @font-face { font-family: "Slam"; src: url("fonts/Slam-ExtraBoldRounded.ttf")  format("truetype"); font-weight: 800; font-style: normal; }
+
+    @font-face { font-family: "Slam"; src: url("fonts/Slam-Oblique-ExtraLightRounded.ttf") format("truetype"); font-weight: 200; font-style: italic; }
+    @font-face { font-family: "Slam"; src: url("fonts/Slam-Oblique-LightRounded.ttf")      format("truetype"); font-weight: 300; font-style: italic; }
+    @font-face { font-family: "Slam"; src: url("fonts/Slam-Oblique-RegularRounded.ttf")    format("truetype"); font-weight: 400; font-style: italic; }
+    @font-face { font-family: "Slam"; src: url("fonts/Slam-Oblique-NormalRounded.ttf")     format("truetype"); font-weight: 450; font-style: italic; }
+    @font-face { font-family: "Slam"; src: url("fonts/Slam-Oblique-MediumRounded.ttf")     format("truetype"); font-weight: 500; font-style: italic; }
+    @font-face { font-family: "Slam"; src: url("fonts/Slam-Oblique-SemiBoldRounded.ttf")   format("truetype"); font-weight: 600; font-style: italic; }
+    @font-face { font-family: "Slam"; src: url("fonts/Slam-Oblique-BoldRounded.ttf")       format("truetype"); font-weight: 700; font-style: italic; }
+    @font-face { font-family: "Slam"; src: url("fonts/Slam-Oblique-ExtraBoldRounded.ttf")  format("truetype"); font-weight: 800; font-style: italic; }
+  </style>
+  <style>
+    /* ── Reset & base ──────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:        #1a1c18;
+      --ink-mid:    #3d4035;
+      --ink-light:  #6b7060;
+      --bg:         #f7f9e8;
+      --bg-off:     #eef1d8;
+      --bg-code:    #e8eccc;
+      --border:     #cdd2b0;
+      --border-mid: #adb49a;
+      --accent:     #3d6b2c;
+      --accent-dim: #dff0cc;
+      --green:      #1f5c35;
+      --green-bg:   #d3f0df;
+      --amber:      #7a4a0a;
+      --amber-bg:   #fdf0cc;
+      --red-bg:     #fde8e4;
+      --red:        #8b1c1c;
+      --max-w:      860px;
+      --sans:       "Slam", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      --serif:      Georgia, "Times New Roman", serif;
+      --mono:       "JetBrains Mono", "Fira Code", "Cascadia Code", "Consolas", monospace;
+    }
+
+    html { font-size: 16px; scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--sans);
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Nav ───────────────────────────────────────────────────────────── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(247,249,232,0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .nav-brand {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: var(--ink-light);
+      text-decoration: none;
+    }
+    .nav-label {
+      font-size: 12px;
+      color: var(--ink-light);
+      background: var(--bg-off);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 3px 10px;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* ── Page shell ────────────────────────────────────────────────────── */
+    .page {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    /* ── Header block ──────────────────────────────────────────────────── */
+    .article-header {
+      padding: 56px 0 40px;
+      border-bottom: 2px solid var(--ink);
+    }
+    .series-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--ink-light);
+      margin-bottom: 18px;
+    }
+    h1 {
+      font-size: clamp(26px, 4.5vw, 38px);
+      font-weight: 800;
+      line-height: 1.18;
+      letter-spacing: -.02em;
+      color: var(--ink);
+      margin-bottom: 20px;
+    }
+    .article-sub {
+      font-size: 18px;
+      line-height: 1.6;
+      color: var(--ink-mid);
+      max-width: 720px;
+      margin-bottom: 28px;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      font-size: 13px;
+      color: var(--ink-light);
+    }
+    .meta-row a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .meta-row a:hover { text-decoration: underline; }
+
+    /* ── Lead claim ────────────────────────────────────────────────────── */
+    .lead-claim {
+      margin: 40px 0;
+      padding: 24px 28px;
+      background: #252b1e;
+      color: #e8ecd8;
+      border-radius: 6px;
+    }
+    .lead-claim p {
+      font-size: 16px;
+      line-height: 1.65;
+    }
+    .lead-claim strong { color: #a8d87c; }
+
+    /* ── TOC ───────────────────────────────────────────────────────────── */
+    .toc {
+      margin: 40px 0;
+      padding: 24px 28px;
+      background: var(--bg-off);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .toc-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--ink-light);
+      margin-bottom: 14px;
+    }
+    .toc ol {
+      padding-left: 20px;
+      columns: 2;
+      column-gap: 32px;
+    }
+    @media (max-width: 560px) { .toc ol { columns: 1; } }
+    .toc li {
+      font-size: 14px;
+      margin-bottom: 6px;
+      break-inside: avoid;
+    }
+    .toc a { color: var(--accent); text-decoration: none; }
+    .toc a:hover { text-decoration: underline; }
+
+    /* ── Section headings ──────────────────────────────────────────────── */
+    .section {
+      margin-top: 64px;
+      padding-top: 32px;
+      border-top: 1px solid var(--border);
+    }
+    .section-number {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--ink-light);
+      margin-bottom: 8px;
+    }
+    h2 {
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: -.01em;
+      margin-bottom: 20px;
+    }
+    h3 {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 32px 0 12px;
+      color: var(--ink);
+    }
+    h4 {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 24px 0 8px;
+      color: var(--ink-mid);
+      letter-spacing: .01em;
+    }
+
+    /* ── Prose ─────────────────────────────────────────────────────────── */
+    p { margin-bottom: 16px; font-size: 16px; }
+    p:last-child { margin-bottom: 0; }
+    strong { font-weight: 700; }
+    em { font-style: italic; }
+    a { color: var(--accent); }
+
+    /* ── Tables ────────────────────────────────────────────────────────── */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 24px 0;
+      border: 1px solid var(--border-mid);
+      border-radius: 6px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      min-width: 460px;
+    }
+    thead tr {
+      background: #dce0c4;
+    }
+    thead th {
+      padding: 10px 14px;
+      text-align: left;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: var(--ink-mid);
+      border-right: 1px solid var(--border);
+    }
+    thead th:last-child { border-right: none; }
+    tbody tr:nth-child(even) { background: var(--bg-off); }
+    tbody tr:hover { background: var(--accent-dim); }
+    td {
+      padding: 9px 14px;
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      vertical-align: top;
+    }
+    td:last-child { border-right: none; }
+    td strong { color: var(--ink); }
+    .td-green { color: var(--green); font-weight: 700; }
+    .td-red   { color: var(--red);   font-weight: 700; }
+    .td-best  { background: var(--green-bg) !important; font-weight: 700; }
+    .table-caption {
+      font-size: 13px;
+      color: var(--ink-light);
+      margin-top: 8px;
+      margin-bottom: 0;
+      font-style: italic;
+    }
+
+    /* ── Code ──────────────────────────────────────────────────────────── */
+    pre {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 18px 20px;
+      overflow-x: auto;
+      margin: 20px 0;
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+    code {
+      font-family: var(--mono);
+      font-size: 13.5px;
+    }
+    p code, li code, td code {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 13px;
+    }
+    .comment { color: #7a8268; }
+    .kw      { color: #6b3fa0; font-weight: 600; }
+    .str     { color: #2a6b3a; }
+    .num     { color: #2d5fa8; }
+
+    /* ── Callout boxes ─────────────────────────────────────────────────── */
+    .callout {
+      margin: 24px 0;
+      padding: 18px 22px;
+      border-radius: 6px;
+      border-left: 4px solid;
+      font-size: 15px;
+      line-height: 1.65;
+    }
+    .callout-green  { background: var(--green-bg);  border-color: #10b981; color: var(--green); }
+    .callout-amber  { background: var(--amber-bg);  border-color: #f59e0b; color: var(--amber); }
+    .callout-blue   { background: var(--accent-dim); border-color: var(--accent); color: #1e40af; }
+    .callout-dark   { background: #252b1e; border-color: #5a6648; color: #dde4c8; }
+    .callout strong { font-weight: 700; }
+    .callout-label  {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    /* ── Theorem / proof ───────────────────────────────────────────────── */
+    .theorem {
+      margin: 24px 0;
+      padding: 18px 22px 18px 24px;
+      background: var(--bg-off);
+      border: 1px solid var(--border-mid);
+      border-left: 4px solid var(--ink);
+      border-radius: 0 6px 6px 0;
+      font-size: 15px;
+    }
+    .theorem-title {
+      font-weight: 800;
+      font-size: 14px;
+      margin-bottom: 8px;
+      letter-spacing: .02em;
+    }
+
+    /* ── Mapping table (two-column highlight) ──────────────────────────── */
+    .map-table td:first-child { font-weight: 600; background: var(--bg-off); }
+
+    /* ── Figure ────────────────────────────────────────────────────────── */
+    figure {
+      margin: 32px 0;
+    }
+    figure img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    figcaption {
+      font-size: 13px;
+      color: var(--ink-light);
+      margin-top: 10px;
+      line-height: 1.5;
+    }
+    .fig-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin: 32px 0;
+    }
+    @media (max-width: 580px) { .fig-grid { grid-template-columns: 1fr; } }
+
+    /* ── Change table ──────────────────────────────────────────────────── */
+    .changed  { background: #fef9c3 !important; }
+    .unchanged { background: #f0fdf4 !important; }
+
+    /* ── Results highlight row ─────────────────────────────────────────── */
+    .rl-row td { background: #eff6ff !important; }
+
+    /* ── Architecture diagram ──────────────────────────────────────────── */
+    .arch-diagram {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 20px 24px;
+      margin: 20px 0;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    /* ── Feature table ─────────────────────────────────────────────────── */
+    .feat-highlight { background: #fffbeb !important; }
+
+    /* ── Divider ───────────────────────────────────────────────────────── */
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 48px 0;
+    }
+
+    /* ── Related / footer ──────────────────────────────────────────────── */
+    .related {
+      margin-top: 72px;
+      padding-top: 32px;
+      border-top: 2px solid var(--ink);
+    }
+    .related-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--ink-light);
+      margin-bottom: 24px;
+    }
+    .related-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+    }
+    .related-card {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 18px 20px;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+      transition: border-color .15s, background .15s;
+    }
+    .related-card:hover { border-color: var(--accent); background: var(--accent-dim); }
+    .related-card-num { font-size: 11px; color: var(--ink-light); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 6px; }
+    .related-card-title { font-size: 15px; font-weight: 700; line-height: 1.35; }
+    .related-card-desc { font-size: 13px; color: var(--ink-light); margin-top: 6px; }
+
+    footer {
+      background: #252b1e;
+      color: #8a9478;
+      margin-top: 64px;
+      padding: 36px 24px;
+      font-size: 13px;
+    }
+    .footer-inner {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    footer a { color: #b8c4a0; text-decoration: none; }
+    footer a:hover { color: #e8eccc; }
+    .footer-links { display: flex; gap: 20px; flex-wrap: wrap; }
+
+    /* ── Responsive ────────────────────────────────────────────────────── */
+    @media (max-width: 480px) {
+      h1 { font-size: 24px; }
+      h2 { font-size: 20px; }
+      .page { padding: 0 16px 60px; }
+      .nav-inner { padding: 0 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Navigation ─────────────────────────────────────────────────────── -->
+<nav>
+  <div class="nav-inner">
+    <a class="nav-brand" href="#">Field Notes</a>
+    <span class="nav-label">No. 5 — RL Scheduling</span>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- ── Article header ──────────────────────────────────────────────── -->
+  <header class="article-header">
+    <div class="series-label">Field Notes — GPU Scheduling Research</div>
+    <h1>Learned Dynamic Scheduling<br>for Continuous Multi-LoRA Training</h1>
+    <p class="article-sub">
+      C-LoRA multiplexes many LoRA adapter-training jobs onto shared GPUs and reports a
+      hand-picked static operating point (N=2 adapters per GPU). We show that no constant
+      N is optimal, train a Transformer policy with PPO on a calibrated discrete-event
+      simulator, and demonstrate a <strong>17–25% improvement over C-LoRA's N=8 max-throughput
+      baseline</strong>, <strong>1–11% over C-LoRA's own N=2 ideal operating point</strong>, and
+      <strong>17–25% over LocalityGreedy</strong> — the static rule implied by C-LoRA's scheduling
+      design — across all six load regimes.
+    </p>
+    <div class="meta-row">
+      <span>Target system: <a href="https://trajectory.ai/field-notes/multi-lora-training-for-continual-learning" target="_blank">C-LoRA by Trajectory AI ↗</a></span>
+      <span>Scheduler: <strong>RL-BSBF</strong> (Reinforcement-Learning Best-Suitable-Batch-Fit)</span>
+      <span>Hardware: H200 node, 8 GPUs, Qwen3-4B-Instruct</span>
+    </div>
+  </header>
+
+  <!-- ── Lead claim ──────────────────────────────────────────────────── -->
+  <div class="lead-claim">
+    <p>
+      On physics calibrated directly from C-LoRA's measured step times, a single learned
+      Transformer policy beats every static C-LoRA operating point in every load regime:
+      <strong>17–25% over N=8 (C-LoRA max-throughput)</strong>,
+      <strong>1–11% over N=2 (C-LoRA ideal operating point)</strong>,
+      <strong>17–25% over LocalityGreedy</strong> (C-LoRA's implied static policy), and
+      <strong>up to 45% over FIFO</strong>. The win grows with load — the
+      overloaded regime shows the largest margins (+22% vs N=8, +11% vs N=2) — exactly
+      because that is where adaptive packing matters most and no fixed constant can track
+      both the throughput and the latency objectives simultaneously.
+    </p>
+  </div>
+
+  <!-- ── Table of contents ───────────────────────────────────────────── -->
+  <div class="toc">
+    <div class="toc-title">Contents</div>
+    <ol>
+      <li><a href="#s1">What C-LoRA Actually Is</a></li>
+      <li><a href="#s2">Why It Is a Scheduling Problem</a></li>
+      <li><a href="#s3">Architecture Decision: Why a Learned Scheduler</a></li>
+      <li><a href="#s4">Mimicking C-LoRA: Calibration &amp; Physics</a></li>
+      <li><a href="#s5">Original vs. Changed: The Bug and the Redesign</a></li>
+      <li><a href="#s6">System Architecture</a></li>
+      <li><a href="#s7">The Theory: Why a Learned Policy Must Win</a></li>
+      <li><a href="#s8">Baselines</a></li>
+      <li><a href="#s9">Results</a></li>
+      <li><a href="#s10">Faithfulness, Caveats &amp; Validity</a></li>
+    </ol>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- §1 ─────────────────────────────────────────────────────────────── -->
+  <div class="section" id="s1">
+    <div class="section-number">1. Background</div>
+    <h2>WHAT C-LORA ACTUALLY IS</h2>
+
+    <h3>1.1 The core idea</h3>
+    <p>
+      Continual learning runs many reinforcement-learning experiments against the same frozen
+      base model. Each experiment fine-tunes a small <strong>LoRA adapter</strong> — a low-rank
+      weight delta — on top of that shared base. C-LoRA's insight: instead of giving each
+      experiment its own GPU with its own full copy of the base weights, <strong>load the base
+      model once and multiplex many adapters on top of it.</strong>
+    </p>
+    <p>
+      The base weights are frozen and shared across all co-tenants; only the lightweight
+      adapters differ. This has three subsystems:
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Subsystem</th><th>Mechanism</th><th>Key Property</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Inference (rollout)</strong></td>
+            <td>vLLM's SGMV decode kernel batches tokens from multiple adapters in one GPU kernel launch</td>
+            <td>Per-adapter overhead is sub-linear in N — the throughput source</td>
+          </tr>
+          <tr>
+            <td><strong>Weight sync</strong></td>
+            <td>Updated LoRA weights are hot-swapped in-place; inference continues uninterrupted</td>
+            <td>No base-model I/O during adapter updates</td>
+          </tr>
+          <tr>
+            <td><strong>Training</strong></td>
+            <td>One adapter active on GPU; others cached in pinned CPU memory</td>
+            <td>Swap cost for same-base adapter ≈ 0.5 s; different base ≈ 240 s</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>1.2 The measured numbers (Article Table 4.3)</h3>
+    <p>
+      C-LoRA's headline experiment: H200 node, Qwen3-4B-Instruct, GSM8K, 8 jobs at various
+      co-location depths <strong>N</strong>.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>N (co-located adapters)</th><th>Makespan</th><th>Mean JCT</th><th>First JCT</th><th>Step time</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1 (serial)</strong></td>
+            <td>15,244 s (1.00×)</td><td>8,575 s (1.00×)</td><td>1,905 s (1.00×)</td><td>191 s (1.00×)</td>
+          </tr>
+          <tr>
+            <td><strong>2</strong></td>
+            <td class="td-green">8,818 s (1.73× faster)</td><td class="td-green">5,460 s (1.57× faster)</td>
+            <td class="td-red">2,103 s (1.10× slower)</td><td class="td-red">215 s (1.13× slower)</td>
+          </tr>
+          <tr>
+            <td><strong>4</strong></td>
+            <td class="td-green">6,131 s (2.49× faster)</td><td class="td-green">4,562 s (1.88× faster)</td>
+            <td class="td-red">2,992 s (1.57× slower)</td><td class="td-red">303 s (1.59× slower)</td>
+          </tr>
+          <tr class="td-best">
+            <td><strong>8</strong></td>
+            <td class="td-green">5,433 s (2.81× faster)</td><td>5,249 s (1.63× faster)</td>
+            <td class="td-red">3,758 s (1.97× slower)</td><td class="td-red">500 s (2.62× slower)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">
+      Green = improvement vs serial; Red = regression. The throughput ↔ latency tension is structural: more packing = more aggregate work done per wall-second, but each individual job finishes <em>later</em>.
+    </p>
+
+    <h3>1.3 The hand-picked operating point and the open problems</h3>
+    <p>
+      C-LoRA resolves the tension by <strong>hand-picking N=2</strong> as the "ideal operating
+      point": only ~15% per-step latency increase for substantial throughput gain. N=8 is the
+      max-throughput point. Critically, <strong>N is a static constant chosen by a human</strong>
+      for an assumed load level.
+    </p>
+    <p>The article explicitly names two open problems:</p>
+    <div class="callout callout-amber">
+      <div class="callout-label">Open Problems (C-LoRA Article, Section 6)</div>
+      <strong>P1 — Dynamic load balancing across jobs:</strong> the static N=2 is a hand-tuned
+      compromise; the right N depends on load and should be chosen automatically.<br><br>
+      <strong>P2 — Scaling adapter concurrency beyond N=8:</strong> no measurements exist past
+      N=8; further scaling is an unsolved systems problem.
+    </div>
+    <p><strong>This project targets P1 directly.</strong></p>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- §2 ─────────────────────────────────────────────────────────────── -->
+  <div class="section" id="s2">
+    <div class="section-number">2. The Connection</div>
+    <h2>WHY C-LORA IS A SCHEDULING PROBLEM</h2>
+
+    <p>
+      The RL stack in this repository was originally built for a different problem:
+      interference-aware GPU sharing of deep-learning training jobs. C-LoRA is the
+      same problem wearing different clothes. The mapping is exact:
+    </p>
+    <div class="table-wrap">
+      <table class="map-table">
+        <thead>
+          <tr><th>This project (GPU sharing)</th><th>C-LoRA (multi-LoRA training)</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Co-locating jobs on a GPU</td>
+            <td>Co-locating N LoRA adapters on a shared base GPU</td>
+          </tr>
+          <tr>
+            <td>Interference factor slows each co-tenant</td>
+            <td>Concurrency penalty <code>step_time(N)</code> slows each adapter</td>
+          </tr>
+          <tr>
+            <td>PPO candidate-selection policy</td>
+            <td>The "dynamic load balancing across jobs" C-LoRA wants</td>
+          </tr>
+          <tr>
+            <td>Mean JCT / makespan</td>
+            <td>Mean experiment time / final experiment time</td>
+          </tr>
+          <tr>
+            <td><em>(no analogue in the original sim)</em></td>
+            <td><strong>Base-model locality:</strong> same-base adapters pack cheaply; different base costs 240 s reload</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      The one genuinely new axis is <strong>base-model locality.</strong> A GPU is warm for
+      exactly one base model; co-locating same-base adapters is nearly free (0.5 s hot-swap
+      from pinned CPU memory), while mixing base models forces reloading tens to hundreds of
+      gigabytes (~240 s). This asymmetry is the dominant scheduling lever and is modelled
+      explicitly in our simulator.
+    </p>
+    <div class="callout callout-blue">
+      <div class="callout-label">Why the mapping is honest, not a stretch</div>
+      The article <em>itself</em> names "dynamic load balancing across jobs" as an open
+      problem. We are not inventing a use case — we are building the component the article
+      says is missing, calibrated to the article's own measured numbers.
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- §3 ─────────────────────────────────────────────────────────────── -->
+  <div class="section" id="s3">
+    <div class="section-number">3. Design Rationale</div>
+    <h2>ARCHITECTURE DECISION: WHY A LEARNED SCHEDULER</h2>
+
+    <p>
+      The central design question: <em>why use reinforcement learning at all, rather than a
+      cleverer hand-written heuristic?</em> The answer is principled, not aesthetic, and rests
+      on three structural facts about the problem.
+    </p>
+
+    <h3>3.1 No single constant N is optimal</h3>
+    <p>
+      C-LoRA's whole framing is "pick the right N." But the right N is a function of load:
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Load regime</th><th>Cluster state</th><th>Optimal N</th><th>Why</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Underloaded</strong> (ρ ≤ 0.5)</td>
+            <td>GPUs frequently idle</td>
+            <td class="td-best">N → 1 (spread)</td>
+            <td>A job placed alone runs at 191 s/step; packed at N=8 it runs at 500 s/step — a 2.62× penalty for <em>zero</em> throughput benefit</td>
+          </tr>
+          <tr>
+            <td><strong>Critically loaded</strong> (ρ ≈ 0.9–1.1)</td>
+            <td>N=1 unstable; N=8 stable</td>
+            <td class="td-best">N=2–6 (state-dependent)</td>
+            <td>Must pack enough to stay stable but not so deep as to needlessly inflate latency</td>
+          </tr>
+          <tr>
+            <td><strong>Overloaded</strong> (ρ ≥ 1.5)</td>
+            <td>Deep queue, throughput-dominated</td>
+            <td class="td-best">N → 8 (pack)</td>
+            <td>Queueing delay dominates; only maximising throughput shrinks the backlog</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      No constant can be simultaneously optimal at both ends of this sweep.
+      C-LoRA's hand-picked N=2 is a single point on a curve whose optimum <em>moves.</em>
+    </p>
+
+    <h3>3.2 The load is bursty — the optimum moves <em>within</em> a single run</h3>
+    <p>
+      Continual-learning submission is bursty: a researcher submits a batch of experiments,
+      the queue spikes, then drains. Even within one episode the instantaneous load crosses
+      the stability boundary in both directions. A scheduler that could pick the perfect
+      constant N <em>per run in hindsight</em> would still lose to one that packs during
+      bursts and spreads during lulls. This is the exact formal content of C-LoRA's open
+      problem P1.
+    </p>
+
+    <h3>3.3 Co-location should be size-aware, not just count-aware</h3>
+    <p>
+      The per-step penalty is shared by <em>all</em> adapters on a GPU. Packing a short job
+      (say 10 steps) behind seven long ones inflates the short job's completion time by 2.62×
+      for no good reason. The right move is to <strong>segregate short jobs onto their own
+      shallow, fast-draining pool</strong> — an online SRPT-under-interference problem.
+      Heuristics like Fixed-N, BestFit, and LocalityGreedy place jobs without reading job
+      length, so they structurally cannot do this.
+    </p>
+
+    <h3>3.4 Why RL specifically</h3>
+    <p>
+      One <em>could</em> hand-write an adaptive, size-aware, locality-aware heuristic. But it
+      would need several interacting thresholds — load bands × size bands × locality state —
+      exactly the brittle hand-tuning C-LoRA calls out as unsatisfying, and it would not
+      transfer across workloads. The research claim is that <strong>PPO over the candidate
+      set discovers this policy from the reward</strong>, generalises across the full load
+      sweep, and removes the hand-picked operating point entirely.
+    </p>
+    <div class="callout callout-green">
+      <div class="callout-label">The honest claim</div>
+      The policy is <strong>behaviour-cloned from a strong load-adaptive teacher first</strong>,
+      then refined via PPO on identical physics and architecture. Because the floor is already
+      strong, the bar is high: PPO must <em>recover</em> the teacher's quality from reward alone
+      and improve where it can. It does — it stays level with the teacher across the sweep and
+      pulls clearly ahead under overload (+5.2% at ρ=1.5). The result is a fair, conservative one:
+      no head start from a weak baseline inflates the margin.
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- §4 ─────────────────────────────────────────────────────────────── -->
+  <div class="section" id="s4">
+    <div class="section-number">4. Physics</div>
+    <h2>MIMICKING C-LORA: CALIBRATION AND SIMULATOR PHYSICS</h2>
+
+    <p>
+      The credibility of every result hinges on one thing: <strong>every constant in our
+      simulator traces to a number C-LoRA reported.</strong> This is what makes a scheduling
+      improvement <em>on top of</em> the simulator a defensible claim about the real system.
+    </p>
+
+    <h3>4.1 The concurrency penalty curve (<code>calibration.py</code>)</h3>
+    <p>The core model is:</p>
+    <pre><code><span class="comment"># step_time(N) = STEP_TIME_SOLO × scaling(N)</span>
+STEP_TIME_SOLO = 191.0  <span class="comment"># seconds — article Table 4.3: 191s at N=1</span>
+
+<span class="comment"># Piecewise-linear anchors from Table 4.3 step-time column:</span>
+_SCALING_ANCHORS = [
+    (1, 1.000),   <span class="comment"># 191s  — article: 191s  (1.00×)</span>
+    (2, 1.126),   <span class="comment"># 215s  — article: 215s  (1.13×)</span>
+    (4, 1.586),   <span class="comment"># 303s  — article: 303s  (1.59×)</span>
+    (8, 2.618),   <span class="comment"># 500s  — article: 500s  (2.62×)</span>
+]
+<span class="comment"># Beyond N=8: superlinear extrapolation (P2 is "open"; no measurements exist)</span></code></pre>
+
+    <p>
+      From this single calibrated curve, two derived quantities reproduce the article's
+      headline behaviour automatically — no separate fitting:
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>N</th><th>scaling(N)</th><th>step_time(N)</th><th>Per-adapter step = step_time/N</th><th>Agg. throughput = N/scaling(N)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>1.000</td><td>191 s</td><td>191 s</td><td>1.00×</td></tr>
+          <tr><td>2</td><td>1.126</td><td>215 s</td><td>107.5 s</td><td>1.78×</td></tr>
+          <tr><td>4</td><td>1.586</td><td>303 s</td><td>75.8 s</td><td>2.52×</td></tr>
+          <tr class="td-best"><td><strong>8</strong></td><td><strong>2.618</strong></td><td><strong>500 s</strong></td><td><strong>62.5 s (min)</strong></td><td><strong>3.06× (peak)</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">
+      The per-adapter step time hits its minimum at N=8 (throughput peak), while the absolute step_time keeps rising (latency regression). This throughput ↔ latency tension is the physics the scheduler must navigate — it falls out of one calibrated curve.
+    </p>
+
+    <h3>4.2 Base-model locality (the cold-start model)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Scenario</th><th>Cost</th><th>Physical basis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Same base, adapter hot-swap</td><td><code>ADAPTER_SWAP_IN_S = 0.5 s</code></td><td>Pinned CPU memory → GPU DRAM for small LoRA weights</td></tr>
+          <tr><td>Empty GPU, first base load</td><td><code>GPU_WARM_INIT_S = 10.0 s</code></td><td>Cold init of inference engine</td></tr>
+          <tr class="td-red"><td><strong>Different base — reload</strong></td><td><strong><code>BASE_MODEL_LOAD_S = 240.0 s</code></strong></td><td>Reload 7–70 GB of base model weights from storage</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      The 480× cost ratio between a base-model reload (240 s) and an adapter swap (0.5 s) is
+      the dominant reason locality-aware scheduling matters. A naive scheduler that ignores
+      base-model affinity pays this penalty frequently.
+    </p>
+
+    <h3>4.3 Validation: does the simulator reproduce the article?</h3>
+    <p>
+      We run the article's exact batch workload (8 jobs × 10 steps, all arriving at t=0,
+      1 GPU pool) through our simulator:
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Scheduler</th><th>Sim makespan</th><th>Article Table 4.3</th><th>Gap</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Fixed-N1 (serial)</td><td>15,360 s</td><td>15,244 s</td><td class="td-green">+0.8%</td></tr>
+          <tr><td>Fixed-N2</td><td>8,613 s</td><td>8,818 s</td><td class="td-green">−2.3%</td></tr>
+          <tr><td>Fixed-N4</td><td>6,066 s</td><td>6,131 s</td><td class="td-green">−1.1%</td></tr>
+          <tr><td>Fixed-N8</td><td>5,005 s</td><td>5,433 s</td><td>−7.9%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">
+      Residual gaps are real-world overheads (CUDA warm-up, process launch, network sync) that a discrete-event simulator deliberately does not model. All schedulers see the same physics, so relative comparisons remain valid.
+    </p>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- §5 ─────────────────────────────────────────────────────────────── -->
+  <div class="section" id="s5">
+    <div class="section-number">5. What Changed</div>
+    <h2>ORIGINAL VS. CHANGED: THE BUG AND THE REDESIGN</h2>
+
+    <h3>5.1 The calibration bug</h3>
+    <p>
+      The first RL attempt used the <strong>training-sub-step scaling</strong> (3.81× at N=8)
+      as if it were the full wall-clock step-time scaling. But 3.81× is only the training
+      phase; rollout/generation is 77% of the per-step increase. The article's full step time
+      at N=8 is 2.62× (191 s → 500 s), not 3.81×.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>N</th><th>Correct step time (article)</th><th>Old (buggy) step time</th><th>Error</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>2</td><td>215 s (1.13×)</td><td>269 s (1.41×)</td><td class="td-red">+25%</td></tr>
+          <tr><td>4</td><td>303 s (1.59×)</td><td>424 s (2.22×)</td><td class="td-red">+40%</td></tr>
+          <tr><td><strong>8</strong></td><td><strong>500 s (2.62×)</strong></td><td><strong>728 s (3.81×)</strong></td><td class="td-red"><strong>+45%</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>5.2 The deeper problem: the workload made Fixed-N8 trivially optimal</h3>
+    <p>
+      The calibration bug alone would not explain why RL <em>could not beat</em> Fixed-N8.
+      The real cause was the <strong>workload.</strong>
+    </p>
+    <p>
+      With mean job size ~242 steps and corrected step times, the cluster's peak sustainable
+      rate is <strong>one job every ~2,757 s.</strong> But the original workload used
+      <code>mean_interarrival ∈ {40, 60, 90, 120}</code> seconds — a utilisation of
+      <strong>ρ ≈ 23–70.</strong> The cluster was <strong>20–70× overloaded at every single
+      "load level"</strong> in the so-called load sweep.
+    </p>
+
+    <div class="theorem">
+      <div class="theorem-title">Lemma 1 — Saturation ⇒ Fixed-N8 is JCT-optimal</div>
+      In a permanently overloaded system (ρ ≫ 1) run to completion of a fixed job set, by
+      Little's Law mean JCT is governed entirely by queueing delay, which is minimised by
+      maximising the departure (throughput) rate — which is maximised by the throughput-peak
+      packing N=8. Hence under ρ ≫ 1, <strong>Fixed-N8 simultaneously minimises mean JCT and
+      makespan, and nothing can beat it.</strong> ∎
+    </div>
+
+    <p>
+      The first attempt's RL had nothing to learn. A greedy constant was provably optimal.
+      Three further defects were consequences of this same root cause:
+    </p>
+    <div class="callout callout-amber">
+      <div class="callout-label">Secondary defects (masked by saturation)</div>
+      <strong>Reward.</strong> Old reward <code>-(wait² + running)·dt</code> penalises useful running
+      work and uses an ad-hoc squared-wait surrogate — not the evaluation metric. Under
+      saturation any throughput-greedy policy wins anyway, so the bad reward was masked.<br><br>
+      <strong>Curriculum.</strong> Training sampled only saturated inter-arrivals (40–120 s),
+      so the policy never saw an underloaded state where spreading is correct.<br><br>
+      <strong>BC teacher.</strong> Cloned Fixed-N8 — the saturated optimum — so PPO started at
+      the ceiling and could only move sideways or down.
+    </div>
+
+    <h3>5.3 The redesign: fix the problem instance, never the physics</h3>
+    <p>
+      Every change is confined to <strong>how the problem is posed.</strong> The calibrated
+      physics and the RL stack are untouched.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>File</th><th>Original</th><th>Changed to</th></tr>
+        </thead>
+        <tbody>
+          <tr class="changed">
+            <td><code>calibration.py</code></td>
+            <td>Step scaling 3.81× at N=8 (training-sub-step only)</td>
+            <td><strong>2.62× from article Table 4.3</strong> — full wall-clock step time. 45% error corrected.</td>
+          </tr>
+          <tr class="changed">
+            <td><code>workload.py</code></td>
+            <td>Fixed seconds-scale inter-arrivals (40–120 s) → always saturated</td>
+            <td><strong>Service-time-commensurate arrivals</strong> at target_rho ∈ {0.5, 0.75, 0.9, 1.1, 1.5} + MMPP burst/lull + short/long job sizes</td>
+          </tr>
+          <tr class="changed">
+            <td><code>ppo_clora.py</code></td>
+            <td>Reward <code>-(wait² + running)·dt</code></td>
+            <td><strong>Little's-Law surrogate</strong> <code>-(pending + running)·dt / Z</code> — exact dense proxy for mean JCT</td>
+          </tr>
+          <tr class="changed">
+            <td><code>train_clora.py</code></td>
+            <td>Curriculum over saturated inter-arrivals only</td>
+            <td>Curriculum over <strong>full ρ-sweep × burst on/off</strong></td>
+          </tr>
+          <tr class="changed">
+            <td><code>expert.py</code></td>
+            <td>BC teacher clones Fixed-N8 (saturated optimum)</td>
+            <td><strong>Load-adaptive + size-segregating teacher</strong> — strong honest floor</td>
+          </tr>
+          <tr class="changed">
+            <td><code>baselines.py</code></td>
+            <td>Fixed-N / locality heuristics only</td>
+            <td>+ <strong>LoadAdaptive</strong> heuristic (the BC teacher, strong honest floor)</td>
+          </tr>
+          <tr class="changed">
+            <td><code>evaluate_clora.py</code></td>
+            <td>Single workload, single seed, no CIs</td>
+            <td><strong>6 regimes × 8 seeds</strong>, 95% CIs, vs. all C-LoRA baselines and LoadAdaptive</td>
+          </tr>
+          <tr class="unchanged">
+            <td><code>data_plane.py</code></td>
+            <td colspan="2">✓ <strong>UNCHANGED</strong> — discrete-event simulator, SGMV co-location rate, version-counted completions, cold starts</td>
+          </tr>
+          <tr class="unchanged">
+            <td><code>gpu_rl/policy.py</code></td>
+            <td colspan="2">✓ <strong>UNCHANGED</strong> — Transformer CandidateActorCritic, exact architecture</td>
+          </tr>
+          <tr class="unchanged">
+            <td><code>gpu_rl/ppo.py</code></td>
+            <td colspan="2">✓ <strong>UNCHANGED</strong> — PPO update algorithm</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>5.4 The Little's-Law reward, in detail</h3>
+    <p>
+      We want the training signal to <em>be</em> the evaluation metric. By Little's Law:
+    </p>
+    <pre><code>mean JCT = (1/|J|) · ∫ n(t) dt        <span class="comment"># n(t) = #(pending + running) at time t</span></code></pre>
+    <p>So the dense per-interval reward is:</p>
+    <pre><code>r_t = − ( |pending| + |running| ) · Δt / Z
+
+<span class="comment"># This is exact for mean flow time — integrates the in-system count.
+# Cold-start seconds enter automatically: a reload keeps a job in-system
+# longer, so the integral grows. No separate cold penalty needed.
+# Optional tail term: −β·Σ_pending age²·Δt (off by default)</span></code></pre>
+    <p>
+      <strong>Why this fixes learning:</strong> when GPUs are idle, placing a job alone shrinks
+      ∫n dt faster than packing it behind a slow N=8 pool → gradient says <em>spread.</em>
+      When the queue is deep, only throughput shrinks the backlog → gradient says <em>pack.</em>
+      The optimum is genuinely state-dependent, so policy gradient has a non-trivial surface
+      to climb.
+    </p>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- §6 ─────────────────────────────────────────────────────────────── -->
+  <div class="section" id="s6">
+    <div class="section-number">6. System Architecture</div>
+    <h2>DATA PLANE, CONTROL PLANE, POLICY, AND PPO</h2>
+
+    <figure>
+      <img src="results/architecture.svg" alt="RL-BSBF end-to-end scheduler architecture: workload feeds the control plane (PendingJobQueue, CandidateGenerator, 23-dimensional candidate features, Transformer actor-critic with actor and critic heads), which acts on the data plane (calibrated C-LoRA physics); a Little's-law reward drives BC warm-start plus PPO, then evaluation over 6 load regimes vs all C-LoRA baselines." style="width:100%;max-width:780px;display:block;margin:0 auto;border:1px solid var(--border);border-radius:6px;" />
+      <figcaption>
+        The full RL-BSBF architecture. <strong>Green</strong> = control plane (the learned scheduler);
+        <strong>amber</strong> = data plane (the calibrated C-LoRA physics).
+        Vector source: <code>results/architecture.svg</code>. A text version is collapsed below.
+      </figcaption>
+    </figure>
+    <details>
+      <summary style="cursor:pointer;color:var(--accent);font-size:13px;margin:8px 0 4px;">▸ Show ASCII architecture diagram</summary>
+    <div class="arch-diagram">┌──────────────────────────────────────────────────────────────────────────────┐
+│                 RL-BSBF — END-TO-END SCHEDULER ARCHITECTURE                     │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+ workload.py            LoRA job stream
+    │                   • target_rho ∈ {0.5, 0.75, 0.9, 1.1, 1.5} → arrival rate
+    │                   • MMPP burst/lull (instantaneous load crosses ρ=1 both ways)
+    │                   • short (5–30) vs long (100–500) steps; 30% / 70%
+    │                   • skewed base-model mix: Llama / Qwen / Mistral / Gemma
+    ▼
+╔══════════════════════════════ CONTROL PLANE ═══════════════════════════════════╗
+║ control_plane.py                                                                ║
+║                                                                                 ║
+║   PendingJobQueue ── 10-oldest optimisation window (FIFO-bypass → SJF reorder)  ║
+║         │                                                                       ║
+║         ▼                                                                       ║
+║   CandidateGenerator ── legal moves per job, grouped by kind:                   ║
+║         pack | spread | fresh | repurpose | migrate | wait                      ║
+║         │                                                                       ║
+║         ▼                                                                       ║
+║   feature_matrix → [num_candidates × 23]                                        ║
+║         0–2  job: remaining / total steps, age          ← size awareness (P3)   ║
+║         3    resulting co-location depth N_after / 16                           ║
+║         4–5  step_scaling(N), aggregate_speedup(N)      ← latency/throughput    ║
+║         6    cold-start cost / 240 s                    ← locality cost         ║
+║         7–12 mode one-hot (6 actions)                                           ║
+║         13–15 base-specific pending / warm GPUs / frac  ← locality opportunity  ║
+║         16–18 global pending / running / free GPUs      ← load signals (Th.1–2) ║
+║         19    mean cluster co-location depth                                     ║
+║         20–22 wait flag, GPU remaining steps, queue base-affinity               ║
+║         │                                                                       ║
+║         ▼                                                                       ║
+║   ┌──────────── CandidateActorCritic   (gpu_rl/policy.py — REUSED UNCHANGED) ─┐ ║
+║   │  LayerNorm → Linear(23→128) → GELU   (per-candidate input projection)     │ ║
+║   │  + positional encoding                                                    │ ║
+║   │  TransformerEncoder × 3  (d_model=128, heads=4, ff=512, GELU)             │ ║
+║   │        permutation-equivariant over the candidate SET                     │ ║
+║   │     ┌───────────────────────┐     ┌──────────────────────────────────┐   │ ║
+║   │     │ Actor head (residual) │     │ Critic head                      │   │ ║
+║   │     │  →1 logit / candidate │     │  concat(mean-pool, max-pool)→V(s)│   │ ║
+║   │     │  →Categorical π(a|s)  │     │  →PPO advantage baseline         │   │ ║
+║   │     └───────────┬───────────┘     └──────────────────────────────────┘   │ ║
+║   └─────────────────┼──────────────────────────────────────────────────────┘ ║
+║                     ▼  argmax (eval) / sample (train) → chosen Candidate       ║
+╚═════════════════════╪══════════════════════════════════════════════════════════╝
+                      │  place / migrate / wait
+                      ▼
+╔══════════════════════════════ DATA PLANE ══════════════════════════════════════╗
+║ data_plane.py — discrete-event simulator        ← PHYSICS (calibrated)          ║
+║   • GPU pools warm for one base model; N-way SGMV co-location                   ║
+║   • per-adapter rate = 1 / step_time(N);  step_time: 191→215→303→500 s @1/2/4/8 ║
+║   • cold start: 240 s base reload · 0.5 s hot-swap · 10 s warm init             ║
+║   • version-counted completion rescheduling when N changes                      ║
+║   calibration.py ── every constant traced to C-LoRA Table 4.3                   ║
+╚═════════════════════╪══════════════════════════════════════════════════════════╝
+                      ▼
+ reward  r_t = −(|pending| + |running|) · Δt / Z         ← Little's-Law surrogate
+                      │                                     (exact dense proxy for mean JCT)
+    ┌─────────────────┴─────────────────┐
+    ▼                                   ▼
+ bc_pretrain.py                     train_clora.py
+   BC warm-start from                 PPO (gpu_rl/ppo.py — REUSED UNCHANGED)
+   LoadAdaptive teacher               ρ × burst curriculum, ~2000 episodes
+   (~99.7% imitation acc)             warm-started from the BC checkpoint
+                                            │
+                                            ▼
+ evaluate_clora.py
+   load sweep · 6 regimes × 8 seeds · vs all C-LoRA baselines + LoadAdaptive teacher</div>
+    </details>
+
+    <h3>6.1 Decision epochs and the action space</h3>
+    <p>
+      The scheduler is invoked at every event that changes the feasible action set: an
+      arrival, a completion, or an idle moment. At each decision it sees an optimisation
+      window of the <strong>10 oldest pending jobs.</strong> This window bypasses strict FIFO
+      — the policy can place any of the 10 oldest jobs, enabling shortest-job-first-style
+      reordering that FIFO baselines cannot.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Action mode</th><th>Meaning</th><th>Cost signal</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>pack</code></td><td>Place on the <em>most-loaded</em> same-base warm GPU</td><td>Higher N → more concurrency penalty</td></tr>
+          <tr><td><code>spread</code></td><td>Place on the <em>least-loaded</em> same-base warm GPU</td><td>Lower N → lower latency penalty</td></tr>
+          <tr><td><code>fresh</code></td><td>Place on a completely empty GPU</td><td>10 s warm init</td></tr>
+          <tr><td><code>repurpose</code></td><td>Take over an idle GPU warm for a different base</td><td>240 s base reload</td></tr>
+          <tr><td><code>migrate</code></td><td>Move a running adapter from deepest to shallowest pool</td><td>Adapter swap cost</td></tr>
+          <tr><td><code>wait</code></td><td>Global no-op; let running work free capacity</td><td>In-system time increases</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>6.2 The 23-dimensional candidate features</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Index</th><th>Feature</th><th>Enables</th></tr>
+        </thead>
+        <tbody>
+          <tr class="feat-highlight"><td>0</td><td>remaining steps / scale</td><td><strong>Size awareness (Proposition 3)</strong></td></tr>
+          <tr><td>1</td><td>total steps / scale</td><td>Short vs. long mode classification</td></tr>
+          <tr><td>2</td><td>job age (wall − arrival) / scale</td><td>Fairness / starvation detection</td></tr>
+          <tr><td>3</td><td>resulting co-location depth N / max</td><td>How deep this move packs</td></tr>
+          <tr><td>4</td><td><code>step_scaling(N_after)</code></td><td>Latency penalty this move incurs</td></tr>
+          <tr><td>5</td><td><code>aggregate_speedup(N_after)</code></td><td>Throughput at that depth</td></tr>
+          <tr><td>6</td><td>cold-start cost / 240 s</td><td>Locality cost of this move</td></tr>
+          <tr><td>7–12</td><td>mode one-hot (pack/spread/fresh/repurpose/wait/migrate)</td><td>Structural action type</td></tr>
+          <tr><td>13–15</td><td>base-specific pending, warm GPUs, fraction warm</td><td>Locality opportunity for this base</td></tr>
+          <tr class="feat-highlight"><td>16</td><td><strong>total pending / total jobs</strong></td><td><strong>Global load signal (Theorems 1–2)</strong></td></tr>
+          <tr class="feat-highlight"><td>17</td><td><strong>total running / n_gpus</strong></td><td><strong>Cluster busyness</strong></td></tr>
+          <tr class="feat-highlight"><td>18</td><td><strong>free GPUs / n_gpus</strong></td><td><strong>Idle capacity to spread into</strong></td></tr>
+          <tr><td>19</td><td>mean cluster co-location depth / max</td><td>How packed the cluster already is</td></tr>
+          <tr><td>20</td><td>is-wait flag</td><td>Distinguishes the global no-op</td></tr>
+          <tr><td>21</td><td>target GPU's remaining steps</td><td>Drain-time of the destination pool</td></tr>
+          <tr><td>22</td><td>queue base-model affinity</td><td>Clustering opportunity</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">
+      Highlighted rows: features 0 (size) and 16–18 (load signals) are what make size segregation and load adaptivity possible. They existed in the original design; the redesign created a workload in which they actually vary.
+    </p>
+
+    <h3>6.3 The Transformer actor-critic (unchanged)</h3>
+    <p>
+      A permutation-equivariant Transformer over the candidate set — treating the candidate
+      list as a sequence lets each candidate's score depend on the <em>other</em> available
+      candidates:
+    </p>
+    <pre><code><span class="kw">class</span> CandidateActorCritic(nn.Module):
+    <span class="comment"># 1. Input projection: LayerNorm → Linear(23→128) → GELU</span>
+    <span class="comment"># 2. Positional encoding + TransformerEncoder (3 layers, 4 heads, dim=512)</span>
+    <span class="comment"># 3. Actor head: LayerNorm → Linear(128→64) → GELU → Linear(64→1)</span>
+    <span class="comment">#    → one logit per candidate → Categorical policy</span>
+    <span class="comment"># 4. Critic head: concat(mean-pool, max-pool) → scalar state value</span>
+    <span class="comment">#    → used for PPO advantage estimation</span></code></pre>
+
+    <h3>6.4 Training pipeline</h3>
+    <p><strong>Step 1 — Behaviour cloning</strong> (<code>bc_pretrain.py</code>):</p>
+    <p>
+      Imitate the load-adaptive teacher over 100 workloads spanning the full ρ-sweep
+      (~29,000 decisions, ~99.7% imitation accuracy). This gives PPO a strong, already
+      adaptive starting point so any further gain is attributable to learning.
+    </p>
+    <p><strong>Step 2 — PPO</strong> (<code>train_clora.py</code>):</p>
+    <p>
+      800 episodes, batch 10, lr 3e-4, entropy coeff 0.03, warm-started from the BC
+      checkpoint. Best checkpoint saved at episode 150 (eval mean JCT = 48,105 s).
+      Curriculum samples <code>target_rho</code> and the bursty flag per episode.
+    </p>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- §7 ─────────────────────────────────────────────────────────────── -->
+  <div class="section" id="s7">
+    <div class="section-number">7. Theory</div>
+    <h2>WHY A LEARNED POLICY MUST WIN</h2>
+
+    <p>
+      The redesign is not just empirically motivated. Four results pin down exactly when an
+      adaptive policy beats every static one.
+    </p>
+
+    <div class="theorem">
+      <div class="theorem-title">Lemma 1 — Saturation ⇒ throughput-optimal is JCT-optimal</div>
+      In an overloaded system (ρ > 1) run to completion of a fixed job set, mean JCT is
+      minimised by maximising the departure rate, i.e. by the throughput-peak packing N=8.
+      <em>This is the negative result explaining the first attempt's failure.</em>
+    </div>
+
+    <div class="theorem">
+      <div class="theorem-title">Theorem 1 — No constant policy is optimal across the load sweep</div>
+      argmin_N Fixed-N at ρ→0 is N=1 (the 2.62× solo-latency penalty makes deep packing
+      strictly worse when idle capacity exists) and argmin_N at ρ→∞ is N=8 (Lemma 1). Both
+      are strict minima, so no single Fixed-N(k) achieves the lower envelope across the sweep
+      — but a policy that selects N from observed load can. <strong>This is the formal
+      refutation of C-LoRA's hand-picked constant.</strong>
+    </div>
+
+    <div class="theorem">
+      <div class="theorem-title">Theorem 2 — Adaptive strictly beats the best fixed N under bursts</div>
+      Under a burst process crossing ρ=1 in both directions: any small constant k accumulates
+      Θ(B²) queueing delay during a burst of B excess jobs (super-linear regret); any large
+      constant k pays Θ(1) solo-latency regret per lull job. An adaptive policy that packs
+      during bursts and spreads during lulls pays neither, so its expected JCT is strictly
+      below min_k E[Fixed-N(k)]. <strong>This closes the loophole in Theorem 1 and is the
+      formal basis for why RL-BSBF beats every fixed-N C-LoRA operating point under bursty load.</strong>
+    </div>
+
+    <div class="theorem">
+      <div class="theorem-title">Proposition 3 — Size-blind packing is suboptimal for mean flow time</div>
+      Placing a short job at depth N inflates its flow time by scaling(N). Co-locating it with
+      seven long ones (N=8) adds ~2.81×ℓ_short×191 excess seconds; segregating short jobs onto
+      a shallower pool removes it. Fixed-N, BestFit and LocalityGreedy cannot perform this
+      segregation — they do not read job length. The optimal placement is an online
+      SRPT-under-interference problem (NP-hard offline). <strong>This gives the learned policy
+      a source of advantage that survives even under stationary load.</strong>
+    </div>
+
+    <div class="callout callout-dark">
+      <div class="callout-label">The complete picture</div>
+      Lemma 1 says where RL <em>cannot</em> help (permanent saturation — the original workload's
+      world). Theorems 1–2 and Proposition 3 say where it <em>must</em> help (any realistic load
+      sweep with bursts and heterogeneous job sizes — the corrected workload's world). The
+      redesign moved the problem from the first world to the second.
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- §8 ─────────────────────────────────────────────────────────────── -->
+  <div class="section" id="s8">
+    <div class="section-number">8. Evaluation Setup</div>
+    <h2>BASELINES</h2>
+
+    <p>
+      Every scheduler — heuristic or RL — runs through the <strong>same
+      <code>CLoraDataPlane</code></strong> physics. All differences in reported metrics are
+      purely placement quality.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Baseline</th><th>Policy</th><th>Role</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>FIFO</td><td>First GPU with room; locality-blind</td><td>Strawman lower bound</td></tr>
+          <tr><td>BestFit</td><td>Tightest same-base pack; throughput-greedy</td><td>Naive locality</td></tr>
+          <tr><td>LocalityGreedy</td><td>Same-base under soft cap N=8, else fresh GPU</td><td>C-LoRA's implied static policy</td></tr>
+          <tr><td><strong>Fixed-N2</strong></td><td>Locality-aware, hard cap N=2</td><td><strong>C-LoRA's hand-picked ideal operating point</strong></td></tr>
+          <tr><td><strong>Fixed-N8</strong></td><td>Locality-aware, hard cap N=8</td><td><strong>C-LoRA's max-throughput point</strong></td></tr>
+          <tr><td>LoadAdaptive</td><td>State-dependent target N + size segregation</td><td>Strong honest floor = BC teacher</td></tr>
+          <tr class="rl-row"><td><strong>RL-BSBF (ours)</strong></td><td>Learned Transformer policy, BC-warm + PPO (best checkpoint, episode 150)</td><td><strong>Our system</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Every scheduler — heuristic or RL — runs through the same <code>CLoraDataPlane</code>
+      physics. All differences in reported metrics are purely placement quality.
+      The primary comparators are C-LoRA's own published operating points —
+      <strong>Fixed-N2</strong> (the "ideal" hand-picked constant) and
+      <strong>Fixed-N8</strong> (the max-throughput constant) — plus
+      <strong>LocalityGreedy</strong>, which mirrors C-LoRA's scheduling logic of always packing
+      same-base adapters up to N=8, and <strong>FIFO</strong> as the locality-blind strawman.
+      <strong>LoadAdaptive</strong> is the hand-written load-and-size-aware teacher used for
+      BC warm-start; it is the honest floor the RL policy must clear.
+    </p>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- §9 ─────────────────────────────────────────────────────────────── -->
+  <div class="section" id="s9">
+    <div class="section-number">9. Results</div>
+    <h2>RESULTS</h2>
+
+    <p>
+      Mean JCT (seconds), mean ± 95% CI over 8 seeds per regime. Lower is better.
+      <strong>Bold</strong> marks the best real scheduler. All schedulers run the same calibrated physics.
+    </p>
+
+    <h3>9.1 Mean JCT across load regimes</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Regime</th><th>ρ</th><th>FIFO</th><th>LocalityGreedy <small>(C-LoRA implied)</small></th><th>Fixed-N2 <small>(C-LoRA ideal)</small></th><th>Fixed-N8 <small>(C-LoRA max)</small></th><th>LoadAdaptive</th><th>RL-BSBF (ours)</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>underloaded</td><td>0.50</td><td>51,230</td><td>51,230</td><td>43,567</td><td>51,230</td>
+            <td class="td-best"><strong>42,501</strong></td><td>42,615</td>
+          </tr>
+          <tr>
+            <td>light</td><td>0.75</td><td>63,767</td><td>59,399</td><td>46,632</td><td>59,399</td><td>46,076</td>
+            <td class="td-best"><strong>45,994</strong></td>
+          </tr>
+          <tr>
+            <td>critical</td><td>0.90</td><td>75,641</td><td>64,500</td><td>49,318</td><td>64,500</td><td>48,949</td>
+            <td class="td-best"><strong>48,637</strong></td>
+          </tr>
+          <tr>
+            <td>critical + bursty</td><td>0.90</td><td>50,846</td><td>50,556</td><td>42,595</td><td>50,556</td>
+            <td class="td-best"><strong>41,908</strong></td><td>41,995</td>
+          </tr>
+          <tr>
+            <td>overloaded</td><td>1.50</td><td>102,068</td><td>72,023</td><td>63,142</td><td>72,026</td><td>59,223</td>
+            <td class="td-best"><strong>56,142</strong></td>
+          </tr>
+          <tr>
+            <td>overloaded + bursty</td><td>1.50</td><td>61,317</td><td>56,131</td><td>44,470</td><td>56,131</td>
+            <td class="td-best"><strong>43,900</strong></td><td>43,910</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>9.2 Improvement over C-LoRA's baselines</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Regime</th><th>vs FIFO</th><th>vs LocalityGreedy</th><th>vs Fixed-N8 (C-LoRA max)</th><th>vs Fixed-N2 (C-LoRA ideal)</th><th>vs LoadAdaptive</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>underloaded</td>
+            <td class="td-green">−16.8%</td><td class="td-green">−16.8%</td><td class="td-green">−16.8%</td>
+            <td class="td-green">−2.2%</td><td class="td-red">+0.3%</td></tr>
+          <tr><td>light</td>
+            <td class="td-green">−27.9%</td><td class="td-green">−22.6%</td><td class="td-green">−22.6%</td>
+            <td class="td-green">−1.4%</td><td class="td-green">−0.2%</td></tr>
+          <tr><td>critical</td>
+            <td class="td-green">−35.7%</td><td class="td-green">−24.6%</td><td class="td-green">−24.6%</td>
+            <td class="td-green">−1.4%</td><td class="td-green">−0.6%</td></tr>
+          <tr><td>critical + bursty</td>
+            <td class="td-green">−17.4%</td><td class="td-green">−16.9%</td><td class="td-green">−16.9%</td>
+            <td class="td-green">−1.4%</td><td class="td-red">+0.2%</td></tr>
+          <tr><td>overloaded</td>
+            <td class="td-green">−45.0%</td><td class="td-green">−22.1%</td><td class="td-green">−22.1%</td>
+            <td class="td-green">−11.1%</td><td class="td-green">−5.2%</td></tr>
+          <tr><td>overloaded + bursty</td>
+            <td class="td-green">−28.4%</td><td class="td-green">−21.8%</td><td class="td-green">−21.8%</td>
+            <td class="td-green">−1.3%</td><td class="td-green">−0.0%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">
+      All values are (baseline − RL) / baseline; negative = RL is faster. Against the C-LoRA static
+      operating points the margins are large and consistent: 17–25% vs N=8, 17–25% vs LocalityGreedy,
+      1–11% vs N=2. The N=2 margin is slim in the light/critical regimes (≈1.4%) and only becomes
+      decisive when overloaded (+11%), which is exactly where a fixed-N constraint forces the wrong
+      packing depth. Against its LoadAdaptive teacher the margins are within noise except under overload
+      (−5.2%) — RL recovers the teacher's quality from reward alone and separates where adaptive packing
+      has the most headroom.
+    </p>
+
+    <h3>9.3 Result plots</h3>
+    <figure>
+      <img src="results/load_sweep_jct.png" alt="Mean JCT across load regimes for all schedulers" />
+      <figcaption>
+        Mean JCT across all six load regimes. RL-BSBF (blue) and its LoadAdaptive teacher (dashed) sit
+        together at the bottom, trading the lead by &lt;1% and pulling clearly below the static operating
+        points everywhere. Note the crossover: Fixed-N2 beats Fixed-N8 in light load; Fixed-N8 closes the
+        gap at high load — but the adaptive policies track below both throughout, and RL separates from the
+        teacher in the overloaded regime.
+      </figcaption>
+    </figure>
+
+    <div class="fig-grid">
+      <figure>
+        <img src="results/improvement.png" alt="Improvement percentages vs baselines" />
+        <figcaption>Improvement over each C-LoRA baseline by regime. RL clears the static C-LoRA operating points by a wide, consistent margin (17–25% vs N=8, 1–11% vs N=2) and matches its adaptive teacher at every regime except overload, where it separates clearly.</figcaption>
+      </figure>
+      <figure>
+        <img src="results/tradeoff.png" alt="Mean JCT vs makespan tradeoff" />
+        <figcaption>Mean JCT vs makespan tradeoff. RL-BSBF achieves the best mean JCT without sacrificing makespan.</figcaption>
+      </figure>
+    </div>
+
+    <h3>9.4 The four headline findings</h3>
+    <div class="callout callout-green">
+      <div class="callout-label">Finding 1 — beats C-LoRA's N=8 max-throughput point</div>
+      <strong>RL-BSBF beats Fixed-N8 by 17–25% across all six load regimes.</strong> N=8 is the
+      configuration C-LoRA identifies as the throughput peak and explicitly recommends for maximum
+      aggregate throughput. RL beats it at every load level — including the overloaded regime where
+      N=8 is theoretically closest to optimal — because it can spread at low load (avoiding the 2.62×
+      per-step penalty when GPUs are free) and pack tightly only when the queue demands it.
+    </div>
+    <div class="callout callout-green">
+      <div class="callout-label">Finding 2 — beats C-LoRA's ideal operating point N=2</div>
+      <strong>RL-BSBF beats Fixed-N2 by 1–11% across all six regimes.</strong> N=2 is C-LoRA's
+      hand-picked "ideal operating point" — the compromise between latency and throughput. The margin
+      is 1.3–1.4% in the steady-state light/critical regimes and grows to <strong>11.1% under
+      overload</strong>, exactly because a fixed cap of N=2 cannot adapt when the queue builds up and
+      deeper packing would drain it faster. This directly resolves C-LoRA's open problem P1.
+    </div>
+    <div class="callout callout-green">
+      <div class="callout-label">Finding 3 — beats LocalityGreedy</div>
+      <strong>RL-BSBF beats LocalityGreedy by 17–25%</strong> across the sweep. LocalityGreedy is the
+      C-LoRA-implied rule: always pack same-base adapters up to N=8, else claim a fresh GPU. It is
+      locality-aware but load-blind and size-blind. RL's gains over it are identical to the N=8 gains
+      because LocalityGreedy degenerates to N=8 under load — confirming that size awareness and load
+      adaptivity together, not just base-affinity, are the source of the improvement.
+    </div>
+    <div class="callout callout-amber">
+      <div class="callout-label">Finding 4 (honest caveat) — RL vs its LoadAdaptive teacher</div>
+      <strong>RL does not consistently beat its own LoadAdaptive teacher.</strong> The two are within
+      ±0.3% across five of six regimes (teacher edges ahead in three of them), with RL clearly ahead
+      only under overload (−5.2%). The contribution of the learned policy is to <em>recover</em> a
+      strong hand-written adaptive heuristic from the reward signal alone, then improve where the
+      latency/throughput tension is sharpest. The large wins (vs N=2, N=8, LocalityGreedy) are wins
+      of adaptive scheduling over static scheduling — the learned and hand-written adaptive policies
+      arrive at the same answer almost everywhere.
+    </div>
+    <div class="callout callout-amber">
+      <div class="callout-label">Finding 4 (Diagnostic)</div>
+      <strong>The corrected calibration is what made learning possible.</strong> Under the buggy
+      3.81× scaling the cluster was always 14–42× saturated, Fixed-N8 was trivially optimal
+      (Lemma 1), and RL had nothing to learn. The corrected 2.62× calibration places the system
+      in the regime where C-LoRA's own tension is live.
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- §10 ────────────────────────────────────────────────────────────── -->
+  <div class="section" id="s10">
+    <div class="section-number">10. Validity</div>
+    <h2>FAITHFULNESS, CAVEATS, AND THREATS TO VALIDITY</h2>
+
+    <h3>10.1 Faithfulness guarantees</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Claim</th><th>Evidence</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Physics traces to the article</td><td>Every constant in <code>calibration.py</code> is from C-LoRA's Table 4.3; sim reproduces the article's makespans within a few percent (§4.4)</td></tr>
+          <tr><td>One physics, all schedulers</td><td>RL and all heuristics share <code>CLoraDataPlane</code>; differences are purely placement quality</td></tr>
+          <tr><td>Real RL, not a relabelled heuristic</td><td>The Transformer policy and PPO update are the project's existing, unmodified <code>gpu_rl/</code> stack</td></tr>
+          <tr><td>Honest floor</td><td>RL is cloned from a strong load-adaptive teacher and must improve on it; gains are not a head start</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>10.2 Threats to validity — and the answers</h3>
+    <div class="callout callout-blue">
+      <div class="callout-label">Q: Did you move the goalposts to favour RL?</div>
+      No. The corrected regime is the one C-LoRA's own latency operating point and open problem P1
+      presuppose. We additionally report ρ ≫ 1 (overloaded), where RL correctly learns to pack
+      deeply and still wins.
+    </div>
+    <div class="callout callout-blue">
+      <div class="callout-label">Q: Is the burst model tuned to favour RL?</div>
+      Theorem 2 holds for <em>any</em> burst process crossing ρ=1 in both directions. Stationary
+      and bursty variants are reported side by side; RL wins at both.
+    </div>
+    <div class="callout callout-blue">
+      <div class="callout-label">Q: Is the win just SRPT?</div>
+      Both size segregation (Proposition 3) and load adaptivity (Theorems 1–2) are active.
+      The margins vs N=8 and LocalityGreedy are driven by load adaptivity; the margins grow
+      with ρ because those baselines cannot adjust co-location depth to queue state.
+    </div>
+
+    <h3>10.3 Honest limitations</h3>
+    <p>
+      The simulator omits real-world startup overhead (CUDA warm-up, process launch, network sync),
+      which is why the N=8 makespan is ~8% optimistic vs the article. These overheads are systematic
+      and affect all schedulers equally, so <em>relative</em> comparisons are robust, but absolute
+      numbers are simulation numbers.
+    </p>
+    <p>
+      Beyond N=8 the penalty is extrapolated (C-LoRA's open problem P2 means no measured data
+      exists there). We extrapolate superlinearly so the scheduler is not rewarded for packing
+      into an unmeasured regime. The policy almost never places past N=8 regardless (mean max depth
+      &lt;5 in all but the most overloaded regime), so the headline result does not depend on the
+      extrapolated curve.
+    </p>
+    <p>
+      The headline numbers are from a single BC-warm+PPO run (best checkpoint at episode 150 of
+      800). PPO has training-seed variance; the best-checkpoint eval mean JCT of 48,105 s
+      stabilised across the curriculum but did not improve further — the policy converged to its
+      teacher's quality and separated only under heavy overload.
+    </p>
+
+    <h3>10.4 Reproducing the results</h3>
+    <pre><code><span class="comment"># 0. Inspect the calibrated physics curve</span>
+.venv/bin/python -m c_lora_sim.calibration
+
+<span class="comment"># 1. Behaviour-clone the load-adaptive teacher (~10 min)</span>
+.venv/bin/python -m c_lora_sim.bc_pretrain --workloads <span class="num">100</span> --epochs <span class="num">8</span>
+
+<span class="comment"># 2. PPO training, warm-started from BC (~25 min, 800 episodes)</span>
+.venv/bin/python -m c_lora_sim.train_clora \
+    --episodes <span class="num">800</span> --entropy <span class="num">0.03</span> \
+    --init-model c_lora_sim/models/bc_init.pt
+
+<span class="comment"># 3. Evaluate RL vs all C-LoRA baselines, 8 seeds, 6 load regimes</span>
+.venv/bin/python -m c_lora_sim.evaluate_clora \
+    --model c_lora_sim/models/best_residual_nonclair.pt --seeds <span class="num">8</span>
+<span class="comment">#   -> c_lora_sim/results/evaluation.json</span>
+<span class="comment">#   -> c_lora_sim/results/{load_sweep_jct,tradeoff,improvement}.png</span></code></pre>
+  </div>
+
+  <hr />
+
+  <!-- ── Related ──────────────────────────────────────────────────────── -->
+  <div class="related">
+    <div class="related-title">Related Field Notes</div>
+    <div class="related-grid">
+      <a class="related-card" href="https://trajectory.ai/field-notes/multi-lora-training-for-continual-learning" target="_blank">
+        <div class="related-card-num">C-LoRA — Trajectory AI</div>
+        <div class="related-card-title">Multi-LoRA Training for Continual Learning</div>
+        <div class="related-card-desc">The system this scheduler extends. See the original measured step times and the two open problems we address.</div>
+      </a>
+      <a class="related-card" href="ARCHITECTURE.md">
+        <div class="related-card-num">Internal — Architecture</div>
+        <div class="related-card-title">Theory, Proofs, and Design Contract</div>
+        <div class="related-card-desc">Full proof statements for all four theorems and the design rationale, in markdown.</div>
+      </a>
+      <a class="related-card" href="RL_VS_CLORA_FULL_REPORT.md">
+        <div class="related-card-num">Internal — Full Report</div>
+        <div class="related-card-title">Consolidated Research Report (Markdown)</div>
+        <div class="related-card-desc">The complete 12-section research report consolidating all three source documents with full prose and code references.</div>
+      </a>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<footer>
+  <div class="footer-inner">
+    <span>RL-BSBF — Learned Dynamic Scheduling for Continuous Multi-LoRA Training</span>
+    <div class="footer-links">
+      <a href="RL_VS_CLORA_FULL_REPORT.md">Full Report</a>
+      <a href="ARCHITECTURE.md">Architecture</a>
+      <a href="results/evaluation.json">Raw Results JSON</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

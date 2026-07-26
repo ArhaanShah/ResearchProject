@@ -112,6 +112,10 @@ def load_philly_trace(csv_path: str, num_jobs: int = 240, seed: Optional[int] = 
     selected = rows[: min(num_jobs, len(rows))]
     jobs: List[DDLJob] = []
 
+    # Sort selected rows by arrival time so scale_trace_arrivals computes
+    # non-negative inter-arrival deltas.
+    selected.sort(key=lambda row: float(row.get("submission_time") or row.get("arrival_time") or 0))
+
     for job_id, row in enumerate(selected):
         model_name = str(row.get("model_name") or row.get("model") or rng.choice(_MODEL_NAMES)).lower()
         if model_name not in PHILLY_MODEL_PARAMS:

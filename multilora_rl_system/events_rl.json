@@ -1,0 +1,1346 @@
+[
+  {
+    "job_id": 0,
+    "phase": "Rollout",
+    "start": 1781764323.148918,
+    "end": 1781764325.2857509,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Reward",
+    "start": 1781764325.2857563,
+    "end": 1781764325.2862794,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Train",
+    "start": 1781764325.2862809,
+    "end": 1781764325.7242334,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Rollout",
+    "start": 1781764325.7246358,
+    "end": 1781764327.32723,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Reward",
+    "start": 1781764327.327233,
+    "end": 1781764327.3282537,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Train",
+    "start": 1781764327.3282573,
+    "end": 1781764327.6658368,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Rollout",
+    "start": 1781764327.6661255,
+    "end": 1781764328.5960548,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Reward",
+    "start": 1781764328.5960557,
+    "end": 1781764328.5973713,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Train",
+    "start": 1781764328.597373,
+    "end": 1781764328.8902292,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Rollout",
+    "start": 1781764328.8904576,
+    "end": 1781764329.8536947,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Reward",
+    "start": 1781764329.853696,
+    "end": 1781764329.8538496,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Train",
+    "start": 1781764329.8538501,
+    "end": 1781764330.195441,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Rollout",
+    "start": 1781764330.195664,
+    "end": 1781764331.9847782,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Reward",
+    "start": 1781764331.9847796,
+    "end": 1781764331.9849653,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Train",
+    "start": 1781764331.9849658,
+    "end": 1781764332.2962084,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Rollout",
+    "start": 1781764332.2964895,
+    "end": 1781764333.6834452,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Reward",
+    "start": 1781764333.6834466,
+    "end": 1781764333.6836264,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Train",
+    "start": 1781764333.6836276,
+    "end": 1781764334.0152006,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Rollout",
+    "start": 1781764334.0155253,
+    "end": 1781764335.1534843,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Reward",
+    "start": 1781764335.1534855,
+    "end": 1781764335.153651,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Train",
+    "start": 1781764335.1536517,
+    "end": 1781764335.4499013,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Rollout",
+    "start": 1781764335.4502325,
+    "end": 1781764336.547098,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Reward",
+    "start": 1781764336.5470989,
+    "end": 1781764336.547261,
+    "job_type": "long"
+  },
+  {
+    "job_id": 0,
+    "phase": "Train",
+    "start": 1781764336.5472615,
+    "end": 1781764336.848918,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Rollout",
+    "start": 1781764336.8492894,
+    "end": 1781764338.6587312,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Reward",
+    "start": 1781764338.658733,
+    "end": 1781764338.6589174,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Train",
+    "start": 1781764338.658918,
+    "end": 1781764338.9637594,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Rollout",
+    "start": 1781764338.9640832,
+    "end": 1781764340.7453437,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Reward",
+    "start": 1781764340.745345,
+    "end": 1781764340.7455413,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Train",
+    "start": 1781764340.7455418,
+    "end": 1781764341.0336623,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Rollout",
+    "start": 1781764341.0339074,
+    "end": 1781764341.996924,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Reward",
+    "start": 1781764341.996925,
+    "end": 1781764341.9970953,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Train",
+    "start": 1781764341.9970963,
+    "end": 1781764342.2947636,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Rollout",
+    "start": 1781764342.2950306,
+    "end": 1781764343.9780393,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Reward",
+    "start": 1781764343.9780402,
+    "end": 1781764343.9782193,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Train",
+    "start": 1781764343.9782197,
+    "end": 1781764344.2624204,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Rollout",
+    "start": 1781764344.2626514,
+    "end": 1781764345.3319218,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Reward",
+    "start": 1781764345.3319232,
+    "end": 1781764345.3320737,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Train",
+    "start": 1781764345.3320742,
+    "end": 1781764345.6408877,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Rollout",
+    "start": 1781764345.6410964,
+    "end": 1781764346.5706487,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Reward",
+    "start": 1781764346.5706496,
+    "end": 1781764346.5708058,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Train",
+    "start": 1781764346.5708067,
+    "end": 1781764346.8716419,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Rollout",
+    "start": 1781764346.871851,
+    "end": 1781764348.0805438,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Reward",
+    "start": 1781764348.080545,
+    "end": 1781764348.0807214,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Train",
+    "start": 1781764348.0807223,
+    "end": 1781764348.371264,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Rollout",
+    "start": 1781764348.371514,
+    "end": 1781764349.2855515,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Reward",
+    "start": 1781764349.285553,
+    "end": 1781764349.285715,
+    "job_type": "long"
+  },
+  {
+    "job_id": 1,
+    "phase": "Train",
+    "start": 1781764349.285716,
+    "end": 1781764349.5791066,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Rollout",
+    "start": 1781764349.5794835,
+    "end": 1781764351.2975726,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Reward",
+    "start": 1781764351.2975738,
+    "end": 1781764351.2977502,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Train",
+    "start": 1781764351.2977507,
+    "end": 1781764351.6123266,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Rollout",
+    "start": 1781764351.6125937,
+    "end": 1781764353.318436,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Reward",
+    "start": 1781764353.318437,
+    "end": 1781764353.3186138,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Train",
+    "start": 1781764353.3186147,
+    "end": 1781764353.532686,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Rollout",
+    "start": 1781764353.5329368,
+    "end": 1781764355.3813703,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Reward",
+    "start": 1781764355.3813717,
+    "end": 1781764355.3815699,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Train",
+    "start": 1781764355.3815703,
+    "end": 1781764355.68758,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Rollout",
+    "start": 1781764355.688014,
+    "end": 1781764357.184081,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Reward",
+    "start": 1781764357.1840825,
+    "end": 1781764357.1842773,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Train",
+    "start": 1781764357.1842778,
+    "end": 1781764357.4884593,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Rollout",
+    "start": 1781764357.4889076,
+    "end": 1781764358.896161,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Reward",
+    "start": 1781764358.896162,
+    "end": 1781764358.8963501,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Train",
+    "start": 1781764358.8963509,
+    "end": 1781764359.2110806,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Rollout",
+    "start": 1781764359.2113674,
+    "end": 1781764360.111778,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Reward",
+    "start": 1781764360.1117802,
+    "end": 1781764360.1119976,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Train",
+    "start": 1781764360.111999,
+    "end": 1781764360.406253,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Rollout",
+    "start": 1781764360.4064848,
+    "end": 1781764362.0226674,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Reward",
+    "start": 1781764362.02267,
+    "end": 1781764362.0230086,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Train",
+    "start": 1781764362.0230098,
+    "end": 1781764362.330586,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Rollout",
+    "start": 1781764362.3308027,
+    "end": 1781764363.2672265,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Reward",
+    "start": 1781764363.2672276,
+    "end": 1781764363.2673903,
+    "job_type": "long"
+  },
+  {
+    "job_id": 2,
+    "phase": "Train",
+    "start": 1781764363.2673907,
+    "end": 1781764363.55567,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Rollout",
+    "start": 1781764363.5559936,
+    "end": 1781764364.130669,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Reward",
+    "start": 1781764364.1306705,
+    "end": 1781764364.1308255,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Train",
+    "start": 1781764364.1308262,
+    "end": 1781764364.3384378,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Rollout",
+    "start": 1781764364.3386607,
+    "end": 1781764365.7388964,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Reward",
+    "start": 1781764365.738898,
+    "end": 1781764365.7390897,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Train",
+    "start": 1781764365.739091,
+    "end": 1781764366.0358105,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Rollout",
+    "start": 1781764366.036124,
+    "end": 1781764366.952191,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Reward",
+    "start": 1781764366.9521928,
+    "end": 1781764366.9523468,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Train",
+    "start": 1781764366.9523478,
+    "end": 1781764367.2434025,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Rollout",
+    "start": 1781764367.2436318,
+    "end": 1781764368.7038205,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Reward",
+    "start": 1781764368.7038221,
+    "end": 1781764368.703989,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Train",
+    "start": 1781764368.7039895,
+    "end": 1781764368.9948466,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Rollout",
+    "start": 1781764368.9950936,
+    "end": 1781764370.0467682,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Reward",
+    "start": 1781764370.0467691,
+    "end": 1781764370.0469403,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Train",
+    "start": 1781764370.0469413,
+    "end": 1781764370.3395,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Rollout",
+    "start": 1781764370.339718,
+    "end": 1781764370.8975859,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Reward",
+    "start": 1781764370.8975875,
+    "end": 1781764370.8977246,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Train",
+    "start": 1781764370.897725,
+    "end": 1781764371.187641,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Rollout",
+    "start": 1781764371.1878695,
+    "end": 1781764372.199786,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Reward",
+    "start": 1781764372.1997874,
+    "end": 1781764372.1999264,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Train",
+    "start": 1781764372.1999269,
+    "end": 1781764372.5168505,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Rollout",
+    "start": 1781764372.5170743,
+    "end": 1781764374.176288,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Reward",
+    "start": 1781764374.1762893,
+    "end": 1781764374.1764593,
+    "job_type": "long"
+  },
+  {
+    "job_id": 3,
+    "phase": "Train",
+    "start": 1781764374.1764598,
+    "end": 1781764374.4783416,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Rollout",
+    "start": 1781764374.4786363,
+    "end": 1781764375.6311498,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Reward",
+    "start": 1781764375.6311512,
+    "end": 1781764375.631317,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Train",
+    "start": 1781764375.6313176,
+    "end": 1781764375.9193673,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Rollout",
+    "start": 1781764375.9196126,
+    "end": 1781764377.5788748,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Reward",
+    "start": 1781764377.5788763,
+    "end": 1781764377.5790677,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Train",
+    "start": 1781764377.5790682,
+    "end": 1781764377.875455,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Rollout",
+    "start": 1781764377.8756578,
+    "end": 1781764378.7612019,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Reward",
+    "start": 1781764378.7612035,
+    "end": 1781764378.7613719,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Train",
+    "start": 1781764378.7613726,
+    "end": 1781764379.0488532,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Rollout",
+    "start": 1781764379.0491257,
+    "end": 1781764380.0515902,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Reward",
+    "start": 1781764380.0515914,
+    "end": 1781764380.0517485,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Train",
+    "start": 1781764380.0517497,
+    "end": 1781764380.3456721,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Rollout",
+    "start": 1781764380.3459105,
+    "end": 1781764381.2300425,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Reward",
+    "start": 1781764381.230046,
+    "end": 1781764381.2301905,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Train",
+    "start": 1781764381.2301915,
+    "end": 1781764381.532404,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Rollout",
+    "start": 1781764381.53264,
+    "end": 1781764383.189277,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Reward",
+    "start": 1781764383.1892781,
+    "end": 1781764383.1894598,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Train",
+    "start": 1781764383.1894605,
+    "end": 1781764383.4757333,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Rollout",
+    "start": 1781764383.4760299,
+    "end": 1781764384.3359697,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Reward",
+    "start": 1781764384.335971,
+    "end": 1781764384.3361177,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Train",
+    "start": 1781764384.3361182,
+    "end": 1781764384.537792,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Rollout",
+    "start": 1781764384.5380216,
+    "end": 1781764385.5320206,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Reward",
+    "start": 1781764385.5320218,
+    "end": 1781764385.5321777,
+    "job_type": "long"
+  },
+  {
+    "job_id": 4,
+    "phase": "Train",
+    "start": 1781764385.5321782,
+    "end": 1781764385.8204012,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Rollout",
+    "start": 1781764385.8207974,
+    "end": 1781764387.0090604,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Reward",
+    "start": 1781764387.0090613,
+    "end": 1781764387.009217,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Train",
+    "start": 1781764387.0092175,
+    "end": 1781764387.320512,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Rollout",
+    "start": 1781764387.3207219,
+    "end": 1781764388.9036539,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Reward",
+    "start": 1781764388.903655,
+    "end": 1781764388.9038363,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Train",
+    "start": 1781764388.903837,
+    "end": 1781764389.1992831,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Rollout",
+    "start": 1781764389.199495,
+    "end": 1781764390.621493,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Reward",
+    "start": 1781764390.621494,
+    "end": 1781764390.6216786,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Train",
+    "start": 1781764390.621679,
+    "end": 1781764390.9135015,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Rollout",
+    "start": 1781764390.9137378,
+    "end": 1781764392.584146,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Reward",
+    "start": 1781764392.5841472,
+    "end": 1781764392.5843146,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Train",
+    "start": 1781764392.584315,
+    "end": 1781764392.7983758,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Rollout",
+    "start": 1781764392.7985783,
+    "end": 1781764393.6973011,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Reward",
+    "start": 1781764393.6973028,
+    "end": 1781764393.6974676,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Train",
+    "start": 1781764393.697468,
+    "end": 1781764393.9896085,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Rollout",
+    "start": 1781764393.9898481,
+    "end": 1781764394.9660943,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Reward",
+    "start": 1781764394.9660957,
+    "end": 1781764394.9662597,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Train",
+    "start": 1781764394.9662602,
+    "end": 1781764395.265812,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Rollout",
+    "start": 1781764395.2661076,
+    "end": 1781764396.9478722,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Reward",
+    "start": 1781764396.9478734,
+    "end": 1781764396.948053,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Train",
+    "start": 1781764396.9480538,
+    "end": 1781764397.241238,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Rollout",
+    "start": 1781764397.2414494,
+    "end": 1781764398.4744694,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Reward",
+    "start": 1781764398.4744709,
+    "end": 1781764398.4746256,
+    "job_type": "long"
+  },
+  {
+    "job_id": 5,
+    "phase": "Train",
+    "start": 1781764398.4746263,
+    "end": 1781764398.7638276,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Rollout",
+    "start": 1781764398.764131,
+    "end": 1781764400.4292655,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Reward",
+    "start": 1781764400.4292667,
+    "end": 1781764400.4294326,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Train",
+    "start": 1781764400.429433,
+    "end": 1781764400.745023,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Rollout",
+    "start": 1781764400.7452288,
+    "end": 1781764402.4011014,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Reward",
+    "start": 1781764402.4011023,
+    "end": 1781764402.40128,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Train",
+    "start": 1781764402.401282,
+    "end": 1781764402.7059882,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Rollout",
+    "start": 1781764402.7062001,
+    "end": 1781764404.2368755,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Reward",
+    "start": 1781764404.2368765,
+    "end": 1781764404.2370706,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Train",
+    "start": 1781764404.2370713,
+    "end": 1781764404.5616503,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Rollout",
+    "start": 1781764404.561921,
+    "end": 1781764405.78177,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Reward",
+    "start": 1781764405.7817712,
+    "end": 1781764405.7819319,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Train",
+    "start": 1781764405.7819324,
+    "end": 1781764406.0961943,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Rollout",
+    "start": 1781764406.0964735,
+    "end": 1781764407.2711825,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Reward",
+    "start": 1781764407.271184,
+    "end": 1781764407.2713425,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Train",
+    "start": 1781764407.271343,
+    "end": 1781764407.482854,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Rollout",
+    "start": 1781764407.4830964,
+    "end": 1781764408.8437681,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Reward",
+    "start": 1781764408.8437693,
+    "end": 1781764408.8439376,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Train",
+    "start": 1781764408.843938,
+    "end": 1781764409.1520364,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Rollout",
+    "start": 1781764409.152318,
+    "end": 1781764410.154276,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Reward",
+    "start": 1781764410.154277,
+    "end": 1781764410.1544213,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Train",
+    "start": 1781764410.1544218,
+    "end": 1781764410.4436758,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Rollout",
+    "start": 1781764410.443892,
+    "end": 1781764411.8189507,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Reward",
+    "start": 1781764411.8189518,
+    "end": 1781764411.8191175,
+    "job_type": "long"
+  },
+  {
+    "job_id": 6,
+    "phase": "Train",
+    "start": 1781764411.819118,
+    "end": 1781764412.1184013,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Rollout",
+    "start": 1781764412.1187851,
+    "end": 1781764413.6225002,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Reward",
+    "start": 1781764413.6225016,
+    "end": 1781764413.6226819,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Train",
+    "start": 1781764413.6226826,
+    "end": 1781764413.9267347,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Rollout",
+    "start": 1781764413.9269922,
+    "end": 1781764415.009148,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Reward",
+    "start": 1781764415.009149,
+    "end": 1781764415.0092936,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Train",
+    "start": 1781764415.0092947,
+    "end": 1781764415.225843,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Rollout",
+    "start": 1781764415.2261302,
+    "end": 1781764416.1473231,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Reward",
+    "start": 1781764416.1473243,
+    "end": 1781764416.1474867,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Train",
+    "start": 1781764416.1474874,
+    "end": 1781764416.4582007,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Rollout",
+    "start": 1781764416.4584036,
+    "end": 1781764417.7179832,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Reward",
+    "start": 1781764417.7179844,
+    "end": 1781764417.71817,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Train",
+    "start": 1781764417.7181706,
+    "end": 1781764417.9462311,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Rollout",
+    "start": 1781764417.9464414,
+    "end": 1781764419.6322675,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Reward",
+    "start": 1781764419.632269,
+    "end": 1781764419.6324513,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Train",
+    "start": 1781764419.632452,
+    "end": 1781764419.9228582,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Rollout",
+    "start": 1781764419.9231179,
+    "end": 1781764421.601476,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Reward",
+    "start": 1781764421.601477,
+    "end": 1781764421.60164,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Train",
+    "start": 1781764421.6016405,
+    "end": 1781764421.9064267,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Rollout",
+    "start": 1781764421.9067097,
+    "end": 1781764422.9541137,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Reward",
+    "start": 1781764422.9541154,
+    "end": 1781764422.9542704,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Train",
+    "start": 1781764422.9542713,
+    "end": 1781764423.248209,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Rollout",
+    "start": 1781764423.2484887,
+    "end": 1781764424.1170015,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Reward",
+    "start": 1781764424.1170027,
+    "end": 1781764424.117159,
+    "job_type": "long"
+  },
+  {
+    "job_id": 7,
+    "phase": "Train",
+    "start": 1781764424.1171596,
+    "end": 1781764424.4105213,
+    "job_type": "long"
+  }
+]

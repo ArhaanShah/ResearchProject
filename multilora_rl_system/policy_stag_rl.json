@@ -1,0 +1,362 @@
+[
+  {
+    "global_step": 0,
+    "selected_job": 0,
+    "selected_job_type": "long",
+    "remaining_before": 12
+  },
+  {
+    "global_step": 1,
+    "selected_job": 0,
+    "selected_job_type": "long",
+    "remaining_before": 11
+  },
+  {
+    "global_step": 2,
+    "selected_job": 4,
+    "selected_job_type": "short",
+    "remaining_before": 3
+  },
+  {
+    "global_step": 3,
+    "selected_job": 4,
+    "selected_job_type": "short",
+    "remaining_before": 2
+  },
+  {
+    "global_step": 4,
+    "selected_job": 4,
+    "selected_job_type": "short",
+    "remaining_before": 1
+  },
+  {
+    "global_step": 5,
+    "selected_job": 5,
+    "selected_job_type": "short",
+    "remaining_before": 3
+  },
+  {
+    "global_step": 6,
+    "selected_job": 5,
+    "selected_job_type": "short",
+    "remaining_before": 2
+  },
+  {
+    "global_step": 7,
+    "selected_job": 5,
+    "selected_job_type": "short",
+    "remaining_before": 1
+  },
+  {
+    "global_step": 8,
+    "selected_job": 6,
+    "selected_job_type": "short",
+    "remaining_before": 3
+  },
+  {
+    "global_step": 9,
+    "selected_job": 6,
+    "selected_job_type": "short",
+    "remaining_before": 2
+  },
+  {
+    "global_step": 10,
+    "selected_job": 6,
+    "selected_job_type": "short",
+    "remaining_before": 1
+  },
+  {
+    "global_step": 11,
+    "selected_job": 7,
+    "selected_job_type": "short",
+    "remaining_before": 3
+  },
+  {
+    "global_step": 12,
+    "selected_job": 7,
+    "selected_job_type": "short",
+    "remaining_before": 2
+  },
+  {
+    "global_step": 13,
+    "selected_job": 7,
+    "selected_job_type": "short",
+    "remaining_before": 1
+  },
+  {
+    "global_step": 14,
+    "selected_job": 0,
+    "selected_job_type": "long",
+    "remaining_before": 10
+  },
+  {
+    "global_step": 15,
+    "selected_job": 0,
+    "selected_job_type": "long",
+    "remaining_before": 9
+  },
+  {
+    "global_step": 16,
+    "selected_job": 0,
+    "selected_job_type": "long",
+    "remaining_before": 8
+  },
+  {
+    "global_step": 17,
+    "selected_job": 0,
+    "selected_job_type": "long",
+    "remaining_before": 7
+  },
+  {
+    "global_step": 18,
+    "selected_job": 0,
+    "selected_job_type": "long",
+    "remaining_before": 6
+  },
+  {
+    "global_step": 19,
+    "selected_job": 0,
+    "selected_job_type": "long",
+    "remaining_before": 5
+  },
+  {
+    "global_step": 20,
+    "selected_job": 0,
+    "selected_job_type": "long",
+    "remaining_before": 4
+  },
+  {
+    "global_step": 21,
+    "selected_job": 0,
+    "selected_job_type": "long",
+    "remaining_before": 3
+  },
+  {
+    "global_step": 22,
+    "selected_job": 0,
+    "selected_job_type": "long",
+    "remaining_before": 2
+  },
+  {
+    "global_step": 23,
+    "selected_job": 0,
+    "selected_job_type": "long",
+    "remaining_before": 1
+  },
+  {
+    "global_step": 24,
+    "selected_job": 1,
+    "selected_job_type": "long",
+    "remaining_before": 12
+  },
+  {
+    "global_step": 25,
+    "selected_job": 1,
+    "selected_job_type": "long",
+    "remaining_before": 11
+  },
+  {
+    "global_step": 26,
+    "selected_job": 1,
+    "selected_job_type": "long",
+    "remaining_before": 10
+  },
+  {
+    "global_step": 27,
+    "selected_job": 1,
+    "selected_job_type": "long",
+    "remaining_before": 9
+  },
+  {
+    "global_step": 28,
+    "selected_job": 1,
+    "selected_job_type": "long",
+    "remaining_before": 8
+  },
+  {
+    "global_step": 29,
+    "selected_job": 1,
+    "selected_job_type": "long",
+    "remaining_before": 7
+  },
+  {
+    "global_step": 30,
+    "selected_job": 1,
+    "selected_job_type": "long",
+    "remaining_before": 6
+  },
+  {
+    "global_step": 31,
+    "selected_job": 1,
+    "selected_job_type": "long",
+    "remaining_before": 5
+  },
+  {
+    "global_step": 32,
+    "selected_job": 1,
+    "selected_job_type": "long",
+    "remaining_before": 4
+  },
+  {
+    "global_step": 33,
+    "selected_job": 1,
+    "selected_job_type": "long",
+    "remaining_before": 3
+  },
+  {
+    "global_step": 34,
+    "selected_job": 1,
+    "selected_job_type": "long",
+    "remaining_before": 2
+  },
+  {
+    "global_step": 35,
+    "selected_job": 1,
+    "selected_job_type": "long",
+    "remaining_before": 1
+  },
+  {
+    "global_step": 36,
+    "selected_job": 2,
+    "selected_job_type": "long",
+    "remaining_before": 12
+  },
+  {
+    "global_step": 37,
+    "selected_job": 2,
+    "selected_job_type": "long",
+    "remaining_before": 11
+  },
+  {
+    "global_step": 38,
+    "selected_job": 2,
+    "selected_job_type": "long",
+    "remaining_before": 10
+  },
+  {
+    "global_step": 39,
+    "selected_job": 2,
+    "selected_job_type": "long",
+    "remaining_before": 9
+  },
+  {
+    "global_step": 40,
+    "selected_job": 2,
+    "selected_job_type": "long",
+    "remaining_before": 8
+  },
+  {
+    "global_step": 41,
+    "selected_job": 2,
+    "selected_job_type": "long",
+    "remaining_before": 7
+  },
+  {
+    "global_step": 42,
+    "selected_job": 2,
+    "selected_job_type": "long",
+    "remaining_before": 6
+  },
+  {
+    "global_step": 43,
+    "selected_job": 2,
+    "selected_job_type": "long",
+    "remaining_before": 5
+  },
+  {
+    "global_step": 44,
+    "selected_job": 2,
+    "selected_job_type": "long",
+    "remaining_before": 4
+  },
+  {
+    "global_step": 45,
+    "selected_job": 2,
+    "selected_job_type": "long",
+    "remaining_before": 3
+  },
+  {
+    "global_step": 46,
+    "selected_job": 2,
+    "selected_job_type": "long",
+    "remaining_before": 2
+  },
+  {
+    "global_step": 47,
+    "selected_job": 2,
+    "selected_job_type": "long",
+    "remaining_before": 1
+  },
+  {
+    "global_step": 48,
+    "selected_job": 3,
+    "selected_job_type": "long",
+    "remaining_before": 12
+  },
+  {
+    "global_step": 49,
+    "selected_job": 3,
+    "selected_job_type": "long",
+    "remaining_before": 11
+  },
+  {
+    "global_step": 50,
+    "selected_job": 3,
+    "selected_job_type": "long",
+    "remaining_before": 10
+  },
+  {
+    "global_step": 51,
+    "selected_job": 3,
+    "selected_job_type": "long",
+    "remaining_before": 9
+  },
+  {
+    "global_step": 52,
+    "selected_job": 3,
+    "selected_job_type": "long",
+    "remaining_before": 8
+  },
+  {
+    "global_step": 53,
+    "selected_job": 3,
+    "selected_job_type": "long",
+    "remaining_before": 7
+  },
+  {
+    "global_step": 54,
+    "selected_job": 3,
+    "selected_job_type": "long",
+    "remaining_before": 6
+  },
+  {
+    "global_step": 55,
+    "selected_job": 3,
+    "selected_job_type": "long",
+    "remaining_before": 5
+  },
+  {
+    "global_step": 56,
+    "selected_job": 3,
+    "selected_job_type": "long",
+    "remaining_before": 4
+  },
+  {
+    "global_step": 57,
+    "selected_job": 3,
+    "selected_job_type": "long",
+    "remaining_before": 3
+  },
+  {
+    "global_step": 58,
+    "selected_job": 3,
+    "selected_job_type": "long",
+    "remaining_before": 2
+  },
+  {
+    "global_step": 59,
+    "selected_job": 3,
+    "selected_job_type": "long",
+    "remaining_before": 1
+  }
+]

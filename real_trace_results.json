@@ -1,0 +1,27 @@
+{
+  "FCFS": {
+    "jobs_finished": 100,
+    "avg_jct": 618.6568669146279,
+    "makespan": 30075.986062011398
+  },
+  "SJF-BSBF": {
+    "jobs_finished": 100,
+    "avg_jct": 614.618650062745,
+    "makespan": 30075.986062011398
+  },
+  "SJF-FFS": {
+    "jobs_finished": 100,
+    "avg_jct": 614.618650062745,
+    "makespan": 30075.986062011398
+  },
+  "Pollux": {
+    "jobs_finished": 100,
+    "avg_jct": 611.0147111199599,
+    "makespan": 30075.986062011398
+  },
+  "RL": {
+    "jobs_finished": 100,
+    "avg_jct": 614.618650062745,
+    "makespan": 30075.986062011398
+  }
+}
